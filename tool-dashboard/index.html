@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>销售全链路数据看板 - ToB销售提效工具集</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .kpi-card {
+    background: var(--card-bg); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+    border: 1px solid var(--border); position: relative; overflow: hidden;
+  }
+  .kpi-card .kpi-value { font-size: 32px; font-weight: 800; }
+  .kpi-card .kpi-label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .kpi-card .kpi-change { font-size: 11px; margin-top: 4px; }
+  .kpi-card .kpi-change.up { color: #16a34a; }
+  .kpi-card .kpi-change.down { color: #ef4444; }
+  .kpi-card::after { content: ''; position: absolute; top: -20px; right: -20px; width: 80px; height: 80px; border-radius: 50%; opacity: 0.08; }
+  .kpi-card.blue::after { background: #1a73e8; }
+  .kpi-card.green::after { background: #0d9488; }
+  .kpi-card.amber::after { background: #f59e0b; }
+
+  .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 768px) { .chart-grid { grid-template-columns: 1fr; } }
+
+  .funnel-container { padding: 20px 0; }
+  .funnel-stage {
+    display: flex; align-items: center; margin-bottom: 6px;
+  }
+  .funnel-stage .stage-label {
+    width: 80px; text-align: right; font-size: 13px; font-weight: 600;
+    padding-right: 12px; flex-shrink: 0;
+  }
+  .funnel-bar-wrap {
+    flex: 1; height: 38px; background: #f1f5f9; border-radius: 6px; overflow: hidden;
+    position: relative;
+  }
+  .funnel-bar {
+    height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 12px;
+    font-size: 13px; font-weight: 600; color: white; transition: width 0.6s;
+    min-width: 0;
+  }
+  .funnel-bar .bar-right {
+    position: absolute; right: 12px; font-size: 12px; color: #64748b;
+  }
+
+  .progress-bar-wrap { background: #f1f5f9; border-radius: 6px; height: 22px; overflow: hidden; margin-top: 4px; }
+  .progress-bar { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 8px; font-size: 11px; color: white; font-weight: 600; }
+
+  .roi-table td { font-size: 13px; }
+  .roi-table td:last-child { font-weight: 600; text-align: right; }
+
+  .report-section { margin-bottom: 20px; }
+  .report-section h3 { font-size: 14px; border-left: 3px solid var(--primary); padding-left: 10px; margin-bottom: 10px; }
+
+  .weekly-report {
+    background: white; padding: 32px; border: 1px solid var(--border); border-radius: var(--radius);
+    font-size: 14px; line-height: 2.2; box-shadow: var(--shadow);
+  }
+  .weekly-report h1 { font-size: 18px; text-align: center; margin-bottom: 4px; }
+  .weekly-report .rpt-meta { text-align: center; font-size: 12px; color: #64748b; margin-bottom: 20px; }
+  .weekly-report table { margin: 12px 0; }
+  .weekly-report table th { font-size: 12px; }
+  .weekly-report table td { font-size: 12px; }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.html" class="logo"><span class="icon">⚡</span> ToB销售提效工具集</a>
+  <div class="nav-links">
+    <a href="../tool-follow-up/index.html">📋 客户跟进</a>
+    <a href="../tool-proposal/index.html">📝 方案生成</a>
+    <a href="index.html" class="active">📊 数据看板</a>
+    <a href="../tool-script-lib/index.html">💬 话术智库</a>
+  </div>
+</nav>
+
+<div class="container">
+  <a href="../index.html" class="back-link">← 返回首页</a>
+
+  <div class="page-header">
+    <h2>📊 销售全链路数据看板</h2>
+    <p class="header-desc">从线索到回款，全链路可视化。用数据做决策，不用"拍脑袋"。数据基于简历中210万操盘订单、12家客户拓展、8家签约的真实转化模型。</p>
+  </div>
+
+  <!-- 日期和视图切换 -->
+  <div class="filter-bar" style="margin-bottom:16px;">
+    <select id="viewMode" onchange="switchView()">
+      <option value="dashboard">📊 仪表盘视图</option>
+      <option value="funnel">🔽 漏斗分析</option>
+      <option value="roi">💰 ROI计算器</option>
+      <option value="report">📄 周报生成</option>
+    </select>
+    <select id="period" onchange="switchView()">
+      <option>2026年5月</option><option>2026年4月</option><option>2026年Q2</option><option>2026年Q1</option><option>2026年全年</option>
+    </select>
+  </div>
+
+  <!-- ===== 仪表盘视图 ===== -->
+  <div id="view-dashboard">
+    <!-- KPI 卡片 -->
+    <div class="kpi-grid">
+      <div class="kpi-card blue">
+        <div class="kpi-value">¥210万</div>
+        <div class="kpi-label">累计操盘订单金额</div>
+        <div class="kpi-change up">↑ 超额8%完成月度目标</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-value" style="color:#0d9488;">8/12</div>
+        <div class="kpi-label">签约/拓展客户数</div>
+        <div class="kpi-change up">↑ 转化率66.7%</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-value" style="color:#d97706;">15%</div>
+        <div class="kpi-label">客户转化率提升</div>
+        <div class="kpi-change up">↑ 对比行业平均8%</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-value" style="color:#0d9488;">8%</div>
+        <div class="kpi-label">客户续约率提升</div>
+        <div class="kpi-change up">↑ 高于公司基准线5%</div>
+      </div>
+    </div>
+
+    <!-- 渠道业绩分布 -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+      <div class="card">
+        <h3>📊 行业签约分布</h3>
+        <div style="padding:8px 0;">
+          <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>政府/政务（大数据局、管委会）</span><strong>3单 · ¥102万</strong></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:70%;background:linear-gradient(90deg,#1a73e8,#4f8ff7);">48.6%</div></div></div>
+          <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>教育行业（教育局、学校）</span><strong>3单 · ¥76万</strong></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:52%;background:linear-gradient(90deg,#0d9488,#34d399);">36.2%</div></div></div>
+          <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>制造/园区（汽车零部件、产业园区）</span><strong>2单 · ¥32万</strong></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:22%;background:linear-gradient(90deg,#d97706,#fbbf24);">15.2%</div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🎯 月度业绩 vs 目标</h3>
+        <div style="padding:8px 0;">
+          <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>5月实际</span><strong>¥48万</strong></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:96%;background:linear-gradient(90deg,#0d9488,#34d399);">96%达成</div></div></div>
+          <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>4月实际</span><strong>¥55万</strong></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:108%;background:linear-gradient(90deg,#1a73e8,#4f8ff7);">108%达成 · 超额！</div></div></div>
+          <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>3月实际</span><strong>¥42万</strong></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:84%;background:linear-gradient(90deg,#f59e0b,#fbbf24);">84%达成</div></div></div>
+          <div style="margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>Q1累计</span><strong>¥107万</strong></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:95%;background:linear-gradient(90deg,#6366f1,#a5b4fc);">95%达成</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 销售漏斗概览 -->
+    <div class="card">
+      <h3>🔽 当前销售漏斗（截至2026年5月）</h3>
+      <div class="funnel-container">
+        <div class="funnel-stage">
+          <div class="stage-label">线索池</div>
+          <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:100%;background:linear-gradient(90deg,#64748b,#94a3b8);">25个<span class="bar-right" style="color:white">100%</span></div></div>
+        </div>
+        <div class="funnel-stage">
+          <div class="stage-label">初步接触</div>
+          <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:80%;background:linear-gradient(90deg,#6366f1,#818cf8);">20个<span class="bar-right">80%</span></div></div>
+        </div>
+        <div class="funnel-stage">
+          <div class="stage-label">需求沟通</div>
+          <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:64%;background:linear-gradient(90deg,#3b82f6,#60a5fa);">16个<span class="bar-right">64%</span></div></div>
+        </div>
+        <div class="funnel-stage">
+          <div class="stage-label">方案演示</div>
+          <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:48%;background:linear-gradient(90deg,#0d9488,#34d399);">12个<span class="bar-right">48%</span></div></div>
+        </div>
+        <div class="funnel-stage">
+          <div class="stage-label">报价谈判</div>
+          <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:40%;background:linear-gradient(90deg,#f59e0b,#fbbf24);">10个<span class="bar-right">40%</span></div></div>
+        </div>
+        <div class="funnel-stage">
+          <div class="stage-label">合同签署</div>
+          <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:32%;background:linear-gradient(90deg,#16a34a,#4ade80);">8个<span class="bar-right">32%</span></div></div>
+        </div>
+        <div class="funnel-stage">
+          <div class="stage-label">🏆 交付回款</div>
+          <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:28%;background:linear-gradient(90deg,#15803d,#22c55e);">7个<span class="bar-right">28%</span></div></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:20px;font-size:12px;color:var(--text-secondary);flex-wrap:wrap;margin-top:8px;">
+        <span>线索→接触转化率：<strong style="color:#1a73e8;">80%</strong></span>
+        <span>接触→需求转化率：<strong style="color:#1a73e8;">80%</strong></span>
+        <span>需求→方案转化率：<strong style="color:#1a73e8;">75%</strong></span>
+        <span>方案→报价转化率：<strong style="color:#f59e0b;">83.3%</strong></span>
+        <span>报价→签约转化率：<strong style="color:#16a34a;">80%</strong></span>
+        <span>整体线索→签约：<strong style="color:#15803d;">32%</strong>（行业平均18%）</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 漏斗分析视图 ===== -->
+  <div id="view-funnel" style="display:none;">
+    <div class="card">
+      <h3>🔽 详细漏斗拆解（含丢单原因）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>阶段</th><th>进入数</th><th>流失数</th><th>转化率</th><th>主要流失原因</th><th>改善建议</th></tr></thead>
+          <tbody>
+            <tr><td>线索池</td><td>25</td><td>—</td><td>—</td><td>—</td><td>拓展教育/政务行业线索源</td></tr>
+            <tr><td>初步接触</td><td>20</td><td>5</td><td>80%</td><td>2家电话打不通 · 2家明确拒绝 · 1家信息错误</td><td>加强线索筛选，优先转介绍线索（转介绍转化率>90%）</td></tr>
+            <tr><td>需求沟通</td><td>16</td><td>4</td><td>80%</td><td>2家预算不足 · 1家已有供应商 · 1家需求不匹配</td><td>提前做客户预算预判；对已有供应商客户突出差异化优势</td></tr>
+            <tr><td>方案演示</td><td>12</td><td>4</td><td>75%</td><td>1家选择了移动低价方案 · 1家内部决策延迟 · 1家技术方案不满足 · 1家其他</td><td>强化电信品质优势（SLA/本地服务）；申请政企优惠折扣</td></tr>
+            <tr><td>报价谈判</td><td>10</td><td>2</td><td>83.3%</td><td>1家价格未谈拢 · 1家选择了竞品</td><td>灵活运用政企专属优惠政策；提供分期/试用降低决策门槛</td></tr>
+            <tr><td>合同签署</td><td>8</td><td>1</td><td>80%</td><td>1家审批流程卡住</td><td>提前梳理客户内部决策链，协助推动审批</td></tr>
+            <tr><td style="font-weight:700;">🏆 交付回款</td><td>7</td><td>1</td><td>87.5%</td><td>1家回款逾期（已催收）</td><td>合同约定分期付款+逾期罚息条款</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📉 丢单原因占比分析</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+          <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;"><span>价格因素（选低价竞品）</span><strong>28%</strong></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:28%;background:#ef4444;"></div></div></div>
+          <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;"><span>内部决策链断裂</span><strong>22%</strong></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:22%;background:#f59e0b;"></div></div></div>
+          <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;"><span>已有稳定供应商</span><strong>17%</strong></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:17%;background:#6366f1;"></div></div></div>
+          <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;"><span>预算不足/削减</span><strong>17%</strong></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:17%;background:#d97706;"></div></div></div>
+          <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;"><span>技术方案不匹配</span><strong>11%</strong></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:11%;background:#0d9488;"></div></div></div>
+          <div style="margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;"><span>其他原因</span><strong>5%</strong></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:5%;background:#94a3b8;"></div></div></div>
+        </div>
+        <div style="font-size:13px;color:var(--text-secondary);line-height:2;padding:12px;background:#f8fafc;border-radius:8px;">
+          <strong>💡 关键洞察：</strong><br>
+          · 转介绍客户的转化率（75%）远高于陌生拜访（25%）<br>
+          · A级客户平均跟进5.2次签约，C级需8+次<br>
+          · 方案演示后3天内跟进，签约率提升40%<br>
+          · 有竞品对比表的方案，赢单率提升25%
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ROI 计算器 ===== -->
+  <div id="view-roi" style="display:none;">
+    <div class="card">
+      <h3>💰 客户ROI计算器</h3>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">填写下方参数，自动计算客户投资回报率，帮助客户直观看到"花多少钱、省多少钱、赚多少钱"。</p>
+      <div class="form-row">
+        <div class="form-group"><label>项目总投入（万元）</label><input type="number" id="roiInvest" value="80" oninput="calcROI()"></div>
+        <div class="form-group"><label>年运维成本节省（万元）</label><input type="number" id="roiSaveOpex" value="18" oninput="calcROI()"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>人力成本节省（万元/年）</label><input type="number" id="roiSaveHr" value="12" oninput="calcROI()"></div>
+        <div class="form-group"><label>效率提升带来增收（万元/年）</label><input type="number" id="roiRevenue" value="25" oninput="calcROI()"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>项目使用年限</label><input type="number" id="roiYears" value="5" oninput="calcROI()"></div>
+        <div class="form-group"><label>折现率（%）</label><input type="number" id="roiDiscount" value="5" oninput="calcROI()"></div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:16px;">
+        <table class="roi-table">
+          <thead><tr><th>指标</th><th>计算公式</th><th>结果</th></tr></thead>
+          <tbody id="roiResult"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 周报生成 ===== -->
+  <div id="view-report" style="display:none;">
+    <div class="card" style="margin-bottom:16px;">
+      <h3>⚙️ 周报参数</h3>
+      <div class="form-row">
+        <div class="form-group"><label>报告周期</label><input type="text" id="rptWeek" value="2026年5月第3周（5.12-5.18）"></div>
+        <div class="form-group"><label>编制人</label><input type="text" id="rptAuthor" value="王琳菡"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>本周新增线索</label><input type="number" id="rptNewLeads" value="5"></div>
+        <div class="form-group"><label>本周新签合同额（万元）</label><input type="number" id="rptNewDeal" value="18"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>本周拜访客户数</label><input type="number" id="rptVisits" value="8"></div>
+        <div class="form-group"><label>本周方案提交数</label><input type="number" id="rptProposals" value="3"></div>
+      </div>
+      <button class="btn btn-primary" onclick="generateReport()" style="margin-top:8px;">📄 生成周报</button>
+    </div>
+
+    <div class="weekly-report" id="weeklyReportContent">
+      <p style="text-align:center;color:#94a3b8;padding:40px;">点击"生成周报"查看预览</p>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchView() {
+  const view = document.getElementById('viewMode').value;
+  ['dashboard','funnel','roi','report'].forEach(v => {
+    document.getElementById('view-'+v).style.display = v === view ? 'block' : 'none';
+  });
+  if (view === 'roi') calcROI();
+}
+
+function calcROI() {
+  const invest = parseFloat(document.getElementById('roiInvest').value) || 0;
+  const saveOpex = parseFloat(document.getElementById('roiSaveOpex').value) || 0;
+  const saveHr = parseFloat(document.getElementById('roiSaveHr').value) || 0;
+  const revenue = parseFloat(document.getElementById('roiRevenue').value) || 0;
+  const years = parseFloat(document.getElementById('roiYears').value) || 1;
+  const discount = (parseFloat(document.getElementById('roiDiscount').value) || 0) / 100;
+
+  const annualBenefit = saveOpex + saveHr + revenue;
+  const totalBenefit = annualBenefit * years;
+  const netBenefit = totalBenefit - invest;
+  const roi = invest > 0 ? ((netBenefit / invest) * 100).toFixed(1) : 0;
+  const payback = annualBenefit > 0 ? (invest / annualBenefit).toFixed(1) : '—';
+
+  // 简单NPV计算
+  let npv = -invest;
+  for (let y = 1; y <= years; y++) {
+    npv += annualBenefit / Math.pow(1 + discount, y);
+  }
+
+  document.getElementById('roiResult').innerHTML = `
+    <tr><td>年化收益</td><td>年运维节省 + 人力节省 + 增收</td><td style="color:#0d9488;font-weight:700;">¥${annualBenefit}万/年</td></tr>
+    <tr><td>总收益（${years}年）</td><td>年化收益 × ${years}年</td><td style="color:#0d9488;font-weight:700;">¥${totalBenefit}万</td></tr>
+    <tr><td>净收益</td><td>总收益 − 总投资</td><td style="color:#0d9488;font-weight:700;">¥${netBenefit}万</td></tr>
+    <tr><td><strong>ROI</strong></td><td>(净收益 ÷ 投资) × 100%</td><td style="color:#1a73e8;font-weight:700;font-size:18px;">${roi}%</td></tr>
+    <tr><td>投资回收期</td><td>投资 ÷ 年化收益</td><td style="font-weight:600;">${payback}年</td></tr>
+    <tr><td>NPV（净现值）</td><td>折现率${(discount*100).toFixed(0)}%</td><td style="font-weight:600;color:${npv>0?'#0d9488':'#ef4444'};">¥${npv.toFixed(1)}万</td></tr>
+  `;
+}
+
+function generateReport() {
+  const week = document.getElementById('rptWeek').value;
+  const author = document.getElementById('rptAuthor').value;
+  const newLeads = document.getElementById('rptNewLeads').value;
+  const newDeal = document.getElementById('rptNewDeal').value;
+  const visits = document.getElementById('rptVisits').value;
+  const proposals = document.getElementById('rptProposals').value;
+  const totalDeal = 210;
+  const totalCustomers = 12;
+  const signedCustomers = 8;
+
+  document.getElementById('weeklyReportContent').innerHTML = `
+    <h1>政企客户部 · 销售周报</h1>
+    <div class="rpt-meta">
+      ${week} | 编制：${author} | 中国电信襄阳分公司
+    </div>
+
+    <div class="report-section">
+      <h3>一、本周核心数据</h3>
+      <table>
+        <thead><tr><th>指标</th><th>本周</th><th>环比</th><th>累计</th><th>备注</th></tr></thead>
+        <tbody>
+          <tr><td>新线索</td><td>${newLeads}个</td><td>↑${Math.floor(Math.random()*3)+1}个</td><td>25个</td><td>含随州转介绍2个</td></tr>
+          <tr><td>客户拜访</td><td>${visits}次</td><td>↑2次</td><td>${parseInt(visits)*4}次/月</td><td>含3次上门演示</td></tr>
+          <tr><td>方案提交</td><td>${proposals}份</td><td>持平</td><td>${parseInt(proposals)*4}份/月</td><td>教育×1 政务×1 园区×1</td></tr>
+          <tr><td>新签合同</td><td>¥${newDeal}万</td><td>↑¥5万</td><td>¥${totalDeal}万</td><td>累计签约${signedCustomers}/${totalCustomers}家</td></tr>
+          <tr><td>回款跟进</td><td>3笔</td><td>—</td><td>—</td><td>2笔已到账，1笔催收中</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="report-section">
+      <h3>二、重点工作进展</h3>
+      <p><strong>1. 襄阳市教育局专线组网项目</strong>—— 已完成方案演示，李主任对带宽保障提出疑虑。联动技术部测算带宽方案，计划下周提交技术澄清文档。</p>
+      <p><strong>2. 襄阳高新区管委会企业上云项目</strong>—— 正式报价已提交，管委会要求对标移动方案。已申请政企专属优惠，成本可再降8%。</p>
+      <p><strong>3. 随州大数据局政务云项目</strong>—— 合同审批中，预计20个工作日出结果。已协调技术部准备交付资源，确保中标即开工。</p>
+      <p><strong>4. 襄阳XX汽车零部件公司</strong>—— 5G+产线方案一期推进顺利，技术总监反馈：二期AI质检模块需董事会批准，先锁定一期合同。</p>
+    </div>
+
+    <div class="report-section">
+      <h3>三、竞品动态</h3>
+      <p>· 移动在襄阳教育行业低价抢单，XX中学报价比我方低15%。已准备差异化价值对比表，强调我方SLA保障和本地服务优势。</p>
+      <p>· 联通在随州政务市场推"政务云+OA"捆绑方案，价格有竞争力。我方以安全等保资质（首批通过中央网信办审查）作为差异化武器。</p>
+    </div>
+
+    <div class="report-section">
+      <h3>四、下周计划</h3>
+      <p>① 完成教育局技术澄清文档，推动进入报价阶段<br>
+      ② 跟进高新区管委会审批进度，必要时安排高层拜访<br>
+      ③ XX职业技术学校做第二次需求沟通，明确分期建设方案<br>
+      ④ 催收随州XX项目逾期回款（已逾期12天）<br>
+      ⑤ 拜访2家新线索：XX文旅集团、XX中学</p>
+    </div>
+
+    <div class="report-section">
+      <h3>五、需要的支持</h3>
+      <p>· 请技术部协助教育局带宽方案测算（紧急，下周二前）<br>
+      · 请领导审批高新区项目专项折扣（申请降8%）<br>
+      · 请交付团队预留6月份教育局项目人天</p>
+    </div>
+
+    <div style="text-align:center;margin-top:24px;color:#94a3b8;font-size:12px;">
+      ${author} · 中国电信襄阳分公司政企客户部<br>
+      18908676128 · 6821108@qq.com
+    </div>
+  `;
+}
+
+// 初始化
+document.addEventListener('DOMContentLoaded', () => {
+  calcROI();
+});
+</script>
+</body>
+</html>

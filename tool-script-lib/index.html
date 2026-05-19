@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>销售话术智能库 - ToB销售提效工具集</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  .tab-nav { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+  .tab-nav button {
+    padding: 10px 24px; border: none; background: none; font-size: 14px; cursor: pointer;
+    color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -2px;
+    font-family: inherit; transition: all 0.2s; white-space: nowrap;
+  }
+  .tab-nav button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+  .script-card {
+    background: var(--card-bg); border-radius: var(--radius); padding: 20px;
+    box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 14px;
+    transition: all 0.2s;
+  }
+  .script-card:hover { border-color: #bfdbfe; }
+  .script-card .script-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+    flex-wrap: wrap; gap:8px;
+  }
+  .script-card .script-title { font-size: 15px; font-weight: 600; }
+  .script-card .script-scene { margin-bottom: 14px; padding: 10px 14px; background: #f8fafc; border-radius: 8px; font-size: 13px; }
+  .script-card .script-scene .label { font-weight: 600; color: var(--primary); }
+  .script-card .dialogue { margin-bottom: 10px; }
+  .script-card .dialogue .line {
+    padding: 8px 14px; margin-bottom: 6px; border-radius: 8px; font-size: 13px; line-height: 1.7;
+  }
+  .script-card .dialogue .line.sales { background: #eff6ff; border-left: 3px solid var(--primary); }
+  .script-card .dialogue .line.client { background: #f8fafc; border-left: 3px solid #94a3b8; }
+  .script-card .dialogue .line .role { font-weight: 700; font-size: 11px; margin-bottom: 2px; }
+  .script-card .tips { font-size: 12px; color: var(--text-secondary); background: #fffbeb; padding: 10px 14px; border-radius: 6px; margin-top: 10px; line-height: 1.8; }
+  .script-card .tips .tip-label { font-weight: 600; color: #d97706; }
+
+  .vote-bar { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--text-secondary); }
+  .vote-bar button { background: none; border: 1px solid var(--border); padding: 3px 10px; border-radius: 14px; cursor: pointer; font-size: 12px; font-family: inherit; transition: all 0.15s; }
+  .vote-bar button:hover { background: #f0fdf4; border-color: #86efac; }
+  .vote-bar button.voted { background: #dcfce7; border-color: #22c55e; color: #166534; }
+
+  .learning-path { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .day-card {
+    background: var(--card-bg); border-radius: var(--radius); padding: 18px;
+    box-shadow: var(--shadow); border: 1px solid var(--border);
+  }
+  .day-card .day-num { font-size: 24px; font-weight: 800; color: var(--primary); }
+  .day-card .day-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .day-card .day-tasks { font-size: 12px; color: var(--text-secondary); line-height: 2; }
+  .day-card .day-tasks li { margin-bottom: 2px; }
+
+  .search-highlight { background: #fef08a; padding: 1px 3px; border-radius: 2px; }
+
+  .accordion { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
+  .accordion-header {
+    padding: 14px 18px; background: #f8fafc; cursor: pointer; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between; user-select: none;
+  }
+  .accordion-header:hover { background: #eff6ff; }
+  .accordion-body { padding: 18px; display: none; font-size: 13px; line-height: 2; }
+  .accordion.open .accordion-body { display: block; }
+  .accordion.open .accordion-header { background: #eff6ff; color: var(--primary); }
+
+  .objection-card {
+    border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden;
+  }
+  .objection-card .obj-q {
+    padding: 14px 18px; background: #fef2f2; font-weight: 600; font-size: 14px;
+    border-left: 4px solid var(--danger);
+  }
+  .objection-card .obj-a {
+    padding: 14px 18px; font-size: 13px; line-height: 2;
+  }
+  .objection-card .obj-a .strategy {
+    background: #f0fdf4; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px;
+    font-weight: 600; color: #166534; font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.html" class="logo"><span class="icon">⚡</span> ToB销售提效工具集</a>
+  <div class="nav-links">
+    <a href="../tool-follow-up/index.html">📋 客户跟进</a>
+    <a href="../tool-proposal/index.html">📝 方案生成</a>
+    <a href="../tool-dashboard/index.html">📊 数据看板</a>
+    <a href="index.html" class="active">💬 话术智库</a>
+  </div>
+</nav>
+
+<div class="container">
+  <a href="../index.html" class="back-link">← 返回首页</a>
+
+  <div class="page-header">
+    <h2>💬 销售话术智能库</h2>
+    <p class="header-desc">销售不是话多，是话说对。基于电信政企ToB实战，覆盖破冰、需求挖掘、异议处理、逼单四大核心场景，附带新人7天上手路径。</p>
+  </div>
+
+  <!-- 搜索栏 -->
+  <div class="filter-bar" style="margin-bottom:18px;">
+    <input type="text" id="scriptSearch" placeholder="🔍 搜索话术关键词，如：专线、上云、教育局、太贵了、已有供应商..." oninput="filterScripts()" style="flex:1;">
+    <select id="scriptIndustry" onchange="filterScripts()">
+      <option value="">全部行业</option><option>教育</option><option>政务</option><option>零售</option><option>制造</option><option>园区</option>
+    </select>
+  </div>
+
+  <!-- Tab 切换 -->
+  <div class="tab-nav">
+    <button class="active" onclick="switchTab('icebreak')">🧊 破冰开场</button>
+    <button onclick="switchTab('discovery')">🔍 需求挖掘</button>
+    <button onclick="switchTab('objection')">🛡️ 异议处理</button>
+    <button onclick="switchTab('close')">🎯 逼单成交</button>
+    <button onclick="switchTab('newbie')">🌱 新人7天路径</button>
+  </div>
+
+  <!-- ===== 破冰开场 ===== -->
+  <div class="tab-content" id="tab-icebreak">
+    <div class="script-card" data-industry="政务" data-keywords="转介绍 老客户 信任">
+      <div class="script-header">
+        <span class="script-title">🤝 老客户转介绍破冰（政务）</span>
+        <div class="vote-bar">
+          <span>👍 128</span><button onclick="voteScript(this)">有用</button>
+        </div>
+      </div>
+      <div class="script-scene"><span class="label">适用场景：</span>通过老客户（如随州大数据局）转介绍，初次拜访新客户（如襄阳某委办局）。有"老客户背书"是最有效的破冰方式。</div>
+      <div class="dialogue">
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售（王琳菡）：</span>周处长您好！我是中国电信襄阳政企部的王琳菡。其实今天冒昧打扰，是因为随州大数据局的周处长——他跟您是老相识了——上次聊天时专门提到您这边今年也有政务系统上云的计划，说一定要让我来拜访一下您。</div>
+        <div class="line client"><span class="role" style="color:#64748b;">客户（某委办局信息科）：</span>哦，老周介绍的？他那边用得怎么样？</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>特别好！随州那边去年完成了6个委办局的系统迁移，上个月刚做了回访，系统运行稳定，而且他们信息科的运维工作量减少了差不多一半。周处长说最大的感受是"终于不用半夜被叫起来处理服务器故障了"——我这边有他们的具体使用数据，您方便的话我简单跟您分享5分钟？</div>
+      </div>
+      <div class="tips"><span class="tip-label">💡 要点：</span>① 转介绍一定要说出具体介绍人的名字和关系，增加可信度 ② 给客户一个"别人用得很好"的具体画面（不是虚的"很好"，而是"不用半夜起来"这种细节）③ 用"5分钟"降低客户的时间压力，大部分人愿意给5分钟。</div>
+    </div>
+
+    <div class="script-card" data-industry="教育" data-keywords="教育局 痛点 关心">
+      <div class="script-header">
+        <span class="script-title">🏫 教育行业痛点式破冰</span>
+        <div class="vote-bar"><span>👍 96</span><button onclick="voteScript(this)">有用</button></div>
+      </div>
+      <div class="script-scene"><span class="label">适用场景：</span>拜访教育局/学校信息中心负责人，以"我了解你们的痛点"开场，快速建立专业感。</div>
+      <div class="dialogue">
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>李主任您好，我是电信政企部的王琳菡。说实话，我来之前做了点功课——咱们教育局下面32所学校，目前网络都是各自拉的宽带，没有一个统一的网络管理平台对吧？我听同行说，您这边信息中心就3个人，要管32个点的网络运维，确实压力很大。</div>
+        <div class="line client"><span class="role" style="color:#64748b;">客户（教育局信息中心）：</span>你倒是做了功课。确实是这样，我们每年光处理各校的网络故障就忙不过来。</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>我理解的。其实像XX市教育局之前也有同样的困扰——48所学校，信息中心4个人，每天接故障电话接到手软。后来他们建了一张教育专网，所有学校统一接入、统一管理，现在运维工作量降了60%。我这边带了他们的案例，您看看有没有参考价值？</div>
+      </div>
+      <div class="tips"><span class="tip-label">💡 要点：</span>① 提前做功课，说出具体数字（32所学校、3个人）让客户觉得"你真的懂我" ② 先共情再给方案（"我理解的"）③ 用同类案例引发兴趣（不说"我们能帮你"，说"别人怎么解决的"）</div>
+    </div>
+
+    <div class="script-card" data-industry="园区" data-keywords="政策 补贴 上云">
+      <div class="script-header">
+        <span class="script-title">🏭 政策红利式破冰（园区）</span>
+        <div class="vote-bar"><span>👍 87</span><button onclick="voteScript(this)">有用</button></div>
+      </div>
+      <div class="script-scene"><span class="label">适用场景：</span>拜访产业园区管委会，用"政策红利+园区企业需求"双线切入。</div>
+      <div class="dialogue">
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>张科长您好，我是电信政企部的王琳菡。最近市里不是在推"中小企业上云补贴"政策嘛，我注意到咱们高新区有30多家入驻企业，目前真正上了云的可能不到10家。其实企业不是不想上，很多是不知道怎么上、怕踩坑。</div>
+        <div class="line client"><span class="role" style="color:#64748b;">客户（管委会）：</span>对，我们也想推，但企业反馈说怕贵、怕不会用。</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>完全理解。其实我们有个"园区企业上云包"——管委会统一谈，入驻企业共享优惠，成本能降30%。而且我们可以给每家企业做一次免费的上云评估，告诉他们先上什么、后上什么，不用一口吃成大胖子。要不要我先出一个咱们园区的《上云路线图》，您看看有没有帮助？</div>
+      </div>
+      <div class="tips"><span class="tip-label">💡 要点：</span>① 用政策热点切入（补贴）让客户觉得你来"帮忙"不是"推销" ② "免费评估+路线图"降低行动门槛 ③ 把复杂决策拆成小步骤（先评估→再定方案→分阶段上）</div>
+    </div>
+
+    <div class="script-card" data-industry="零售" data-keywords="门店 连锁 收银">
+      <div class="script-header">
+        <span class="script-title">🏪 零售连锁场景式破冰</span>
+        <div class="vote-bar"><span>👍 73</span><button onclick="voteScript(this)">有用</button></div>
+      </div>
+      <div class="script-scene"><span class="label">适用场景：</span>扫街拜访或电话联系连锁零售/餐饮老板，对方通常"没时间听你讲"。</div>
+      <div class="dialogue">
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>刘总您好，我是电信政企的王琳菡——简单一句话：您3家店的收银系统现在是不是各管各的，库存数据要人工汇总？</div>
+        <div class="line client"><span class="role" style="color:#64748b;">客户（连锁超市老板）：</span>对，你怎么知道？</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>因为我之前有个客户跟您情况一模一样——3家店，每周一财务花半天时间手工对账。后来我们把收银系统搬上云端，3家店数据实时同步，财务每周省4小时，还不会因为手工录入出错。方案不贵，一个月就几百块，我发您一份看看？</div>
+      </div>
+      <div class="tips"><span class="tip-label">💡 要点：</span>① 第一句话直接说出对方的痛点（"你是不是有这样的问题？"）② 用"别人家的效果+具体数字"（省4小时/周）③ 先打消价格顾虑（"不贵，几百块"）</div>
+    </div>
+  </div>
+
+  <!-- ===== 需求挖掘 ===== -->
+  <div class="tab-content" id="tab-discovery" style="display:none;">
+    <div class="script-card" data-industry="政务" data-keywords="SPIN 预算 决策链 痛点">
+      <div class="script-header">
+        <span class="script-title">🔍 SPIN需求挖掘法（政务版）</span>
+        <div class="vote-bar"><span>👍 145</span><button onclick="voteScript(this)">有用</button></div>
+      </div>
+      <div class="script-scene"><span class="label">适用场景：</span>与政务客户深度沟通时，用SPIN四步法（现状→问题→影响→需求）层层递进，挖掘真实需求。</div>
+      <div class="dialogue">
+        <div class="line sales"><span class="role" style="color:var(--primary);">S - 现状提问：</span>张处，咱们目前各个科室的业务系统是部署在各自服务器上的吗？大概有多少台服务器在跑？</div>
+        <div class="line client"><span class="role" style="color:#64748b;">客户：</span>对，差不多每个科室一台，总共十几台吧，机房都快放不下了。</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">P - 问题提问：</span>那这么多台物理机，运维压力大不大？我刚才路过机房看到有台设备指示灯是红色闪烁的——这种情况经常发生吗？</div>
+        <div class="line client"><span class="role" style="color:#64748b;">客户：</span>唉，你说到点上了。我们信息科就2个人，十几台机器根本管不过来，上个月有台服务器硬盘坏了，业务停了一天。</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">I - 影响提问：</span>业务停一天的话，对老百姓办事影响大吗？我猜各科室那边肯定催得很急吧？</div>
+        <div class="line client"><span class="role" style="color:#64748b;">客户：</span>那当然，那天局长亲自打电话来问怎么回事。而且现在上面要求政务系统可用性要99.9%，我们根本达不到。</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">N - 需求确认：</span>那我理解您的核心需求是：一是要把系统迁移到更稳定的平台上，二是要减轻运维负担，三是要满足上级99.9%的可用性要求。如果有一个方案能让您这3个问题一次性解决，而且预算在可控范围内，您觉得值得深入了解吗？</div>
+      </div>
+      <div class="tips"><span class="tip-label">💡 要点：</span>① SPIN不要像审问，要像聊天 ② 观察细节加分（"刚才看到机房红灯闪烁"）③ 最后用客户自己的话总结需求，让客户说"对" ④ 不要急于推产品，先让客户自己意识到"不改不行"。</div>
+    </div>
+
+    <div class="script-card" data-industry="教育" data-keywords="预算 采购流程 决策">
+      <div class="script-header">
+        <span class="script-title">🏫 教育行业需求深挖（预算+决策链）</span>
+        <div class="vote-bar"><span>👍 112</span><button onclick="voteScript(this)">有用</button></div>
+      </div>
+      <div class="script-scene"><span class="label">适用场景：</span>教育客户通常预算有限且有固定采购周期，需要提前摸清预算来源和决策流程。</div>
+      <div class="dialogue">
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>杨主任，您这个校园网络升级的项目，预算大概是什么时候批下来的？是今年的信息化专项经费吗？</div>
+        <div class="line client"><span class="role" style="color:#64748b;">客户：</span>对，今年的信息化经费，大概50万左右。</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>那这笔经费的使用有时间限制吗？我接触过一些学校，年底前没用完的话会被收回——咱们这边有没有这个情况？</div>
+        <div class="line client"><span class="role" style="color:#64748b;">客户：</span>确实有，12月之前必须完成采购和验收。</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>明白，那我倒推一下时间：如果要12月前验收，那至少10月份要完成采购流程，9月份就要确定方案和报价——咱们现在5月，时间其实刚刚好。对了杨主任，这个项目最终是谁来拍板呢？是您这边定，还是需要校长审批？</div>
+        <div class="line client"><span class="role" style="color:#64748b;">客户：</span>技术上我这边出意见，最后还是要校长批。</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>好的，那我这边准备方案的时候，除了技术参数，是不是也应该准备一份给校长看的"一句话价值总结"和ROI分析？这样您在汇报的时候也更省力。</div>
+      </div>
+      <div class="tips"><span class="tip-label">💡 要点：</span>① "预算有没有时间限制"是必问题（倒逼采购节奏）② 主动帮客户做时间倒推（建立"我在帮你"的立场）③ "给校长看的总结"体现你对客户内部决策的理解（销售不是你一个人的事，是帮你客户在他内部成功）。</div>
+    </div>
+
+    <div class="script-card" data-industry="制造" data-keywords="产线 数据采集 预测性维护">
+      <div class="script-header">
+        <span class="script-title">🏭 制造业需求挖掘（实地参观法）</span>
+        <div class="vote-bar"><span>👍 84</span><button onclick="voteScript(this)">有用</button></div>
+      </div>
+      <div class="script-scene"><span class="label">适用场景：</span>制造业客户通常"说不清楚IT需求"，需要通过实地参观产线来发现痛点。</div>
+      <div class="dialogue">
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>陈总，方便带我参观一下产线吗？不是看技术——我是想了解咱们的生产流程，这样我的方案才能贴合实际情况。</div>
+        <div class="line client"><span class="role" style="color:#64748b;">客户（参观中）：</span>这就是我们的冲压线，6台设备，三班倒。</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>（观察到）陈总，我注意到3号设备上贴了张"待维修"的纸条——这台设备经常出故障吗？</div>
+        <div class="line client"><span class="role" style="color:#64748b;">客户：</span>对，这台老出问题。上周半夜坏了，停线4个小时，急单全耽误了。</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>停线4小时的话，损失大概多少？</div>
+        <div class="line client"><span class="role" style="color:#64748b;">客户：</span>直接损失差不多8万，还不算客户那边的违约风险。</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>陈总，如果有一种方案，能在设备出故障前就提前预警——比如振动异常、温度升高就自动发短信给您——这样的"预测性维护"，您的设备停线风险至少降70%。关键是投入不大，我们一期先做最关键的6台设备，您看值不值得深入聊一下？</div>
+      </div>
+      <div class="tips"><span class="tip-label">💡 要点：</span>① 实地参观是最高效的需求挖掘方式（眼见为实）② 观察细节找痛点（纸条→故障→损失）③ 用客户自己的损失数据算账（8万×12次/年=96万，花20万做预测维护太值了）④ "一期先做6台"降低决策复杂度。</div>
+    </div>
+  </div>
+
+  <!-- ===== 异议处理 ===== -->
+  <div class="tab-content" id="tab-objection" style="display:none;">
+    <div class="objection-card">
+      <div class="obj-q">❌ "你们价格比移动贵了15%，我们预算有限。"</div>
+      <div class="obj-a">
+        <div class="strategy">🎯 应对策略：不否认价差，而是重新定义"贵的标准"——算总拥有成本（TCO），不算采购单价。</div>
+        <p><strong>话术：</strong>"李主任，您说得对，单看报价我们确实比移动高了大约15%。但我想跟您算一笔账——您这个项目要用5年，我帮您拉一下5年的总成本：移动那边报价是低，但他们的SLA是99.9%，按年故障时间算，一年大概要停8个小时；我们承诺99.99%，年停机不到1小时。您是教育局，要是开学季或者考试报名的时候网络断了——哪怕1小时——影响的可不只是钱的问题。而且我们的襄阳本地驻场团队30分钟到场，移动要从武汉调人，至少2小时。5年算下来，我们的总拥有成本其实比移动低了20%。这是详细对比表，您看看。"</p>
+        <p style="margin-top:6px;"><strong>延伸武器：</strong>随身携带<strong>TCO对比表</strong>（采购价格/运维成本/故障损失/人员成本/升级成本 五项5年对比），用数据说话。</p>
+      </div>
+    </div>
+
+    <div class="objection-card">
+      <div class="obj-q">❌ "我们已经有供应商了，合作得挺好的。"</div>
+      <div class="obj-a">
+        <div class="strategy">🎯 应对策略：不攻击现有供应商，而是找"单供应商风险"和"差异化价值点"。</div>
+        <p><strong>话术：</strong>"那挺好的，说明您对现在的服务质量是认可的。其实我今天来不是说要替换掉谁——我是觉得，像您这么重要的业务系统，把鸡蛋放在一个篮子里风险太大了。万一哪天现有供应商出个什么状况（技术故障、人员变动、合同纠纷），您这边就完全没有备选了。我的建议是，您可以先拿一个非核心业务给我们试试——比如云桌面或者安全等保——让我们用实际服务证明自己。多了个选择，您在跟现有供应商谈续约的时候也更有底气，对吧？"</p>
+        <p style="margin-top:6px;"><strong>延伸武器：</strong>准备<strong>"试点方案"</strong>（选一个小场景，低成本快速切入，用效果说话）。</p>
+      </div>
+    </div>
+
+    <div class="objection-card">
+      <div class="obj-q">❌ "这个事我们需要内部讨论一下 / 要向领导汇报。"</div>
+      <div class="obj-a">
+        <div class="strategy">🎯 应对策略：不催、不逼，而是帮客户准备好"向领导汇报的弹药"。</div>
+        <p><strong>话术：</strong>"完全理解，这么重要的决策当然要跟领导汇报。张主任，我有个建议——您跟领导汇报的时候，光说技术参数领导可能没感觉。我帮您准备一份'一把手版'的简要说明：一页纸，三个要点——①花多少钱 ②解决什么问题 ③有什么风险不做。这样您在领导面前也更有说服力，3分钟就能讲清楚。您看这样可以吗？"</p>
+        <p style="margin-top:6px;"><strong>延伸武器：</strong>主动提供<strong>"领导汇报版"方案摘要</strong>（一页纸，用领导关心的语言：钱、风险、政绩）。</p>
+      </div>
+    </div>
+
+    <div class="objection-card">
+      <div class="obj-q">❌ "我们再看看吧，不着急。"</div>
+      <div class="obj-a">
+        <div class="strategy">🎯 应对策略：制造"温和的紧迫感"——不是恐吓，而是帮客户看清拖延的成本。</div>
+        <p><strong>话术：</strong>"王校长，我理解您想多比较比较。不过我想友善地提醒一点——您这个校园网络升级项目，如果拖到暑假再启动，一是施工会跟其他装修工程冲突，二是9月开学前来不及调试。说实话，我见过太多项目就是因为'不着急'，最后变成了'来不及'。咱们能不能先把方案定下来，哪怕签一个'意向确认'，把您的预算和工期锁定住？具体实施时间完全由您定。"</p>
+        <p style="margin-top:6px;"><strong>延伸武器：</strong>画一条<strong>"项目倒推时间线"</strong>（从目标交付日倒推各节点时间，让客户看到"现在不动就来不及了"）。</p>
+      </div>
+    </div>
+
+    <div class="objection-card">
+      <div class="obj-q">❌ "你们的方案不错，但我们需要招标。"</div>
+      <div class="obj-a">
+        <div class="strategy">🎯 应对策略：拥抱招标（显得你有信心），同时帮助客户写出"对你有利"的招标参数。</div>
+        <p><strong>话术：</strong>"没问题，公开招标我们完全支持，这是好事——说明项目合规、透明。我只有一个建议：您在写招标技术参数的时候，尽量写'功能需求'而不是'品牌型号'。比如写'支持端到端QoS保障，SLA≥99.99%'，而不是写'需配备XX型号设备'。这样既合规，又能确保最终中标的是真正能满足您需求的方案——而不是用低价低质方案钻空子。我可以帮您起草一份技术需求书初稿，您参考着改，省得您从零开始写。"</p>
+        <p style="margin-top:6px;"><strong>延伸武器：</strong>提供<strong>"技术需求书模板"</strong>（把己方优势写进公开的技术要求，合法合规地提升中标概率）。</p>
+      </div>
+    </div>
+
+    <div class="objection-card">
+      <div class="obj-q">❌ "移动免费送设备，你们能送吗？"</div>
+      <div class="obj-a">
+        <div class="strategy">🎯 应对策略：不跟"免费"拼，而是揭示"免费的隐性成本"。</div>
+        <p><strong>话术：</strong>"程总，移动送设备这个事我了解。但您知道'免费'背后的逻辑吗？——送的设备通常绑定了3-5年的高价服务合同，而且设备型号固定，后期想升级或者换别家，迁移成本非常高。说白了，免费是一个'金手铐'。我们的方式不一样：设备按成本价给您，不靠硬件赚钱，但我们承诺——合同期内随时可以升级设备，不设违约金，所有数据可迁移。您要的是长期的灵活性和自主权，还是要一个看似免费但其实锁死您的方案？"</p>
+        <p style="margin-top:6px;"><strong>延伸武器：</strong>准备<strong>"免费vs自主"对比表</strong>（列出"免费送设备"在五年的总成本和限制条件）。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 逼单成交 ===== -->
+  <div class="tab-content" id="tab-close" style="display:none;">
+    <div class="script-card" data-industry="政务" data-keywords="最后一步 降低风险 试点">
+      <div class="script-header">
+        <span class="script-title">🎯 "小步快跑"逼单法（降低决策门槛）</span>
+        <div class="vote-bar"><span>👍 156</span><button onclick="voteScript(this)">有用</button></div>
+      </div>
+      <div class="script-scene"><span class="label">适用场景：</span>客户对方案认可但迟疑不决，或者决策链太长怕担责任。"先做一小步"降低对方的心理负担。</div>
+      <div class="dialogue">
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>张主任，我看得出来您对我们的方案是认可的，但可能担心一次性投入太大，万一效果不如预期不好交代。我完全理解。要不我们换个思路——</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>我们先做一期试点，就拿3个最核心的业务系统上云，周期1个月，费用只有整体方案的20%。一个月后您亲眼看到效果了，再决定要不要继续推。如果效果不好——虽然我很有信心不会——但万一不好，您的损失也非常可控。而且试点期间我全程驻场，有任何问题我第一个解决。您觉得这样可以吗？</div>
+      </div>
+      <div class="tips"><span class="tip-label">💡 要点：</span>① "我理解您的担心"先共情 ② 把大决策拆成小决策（20%费用→试点→效果好再推）③ "我全程驻场"给客户安全感 ④ 适用于政务和教育客户（他们决策保守，怕担责任）。</div>
+    </div>
+
+    <div class="script-card" data-industry="教育" data-keywords="时间窗口 倒逼 开学">
+      <div class="script-header">
+        <span class="script-title">⏰ 时间窗口倒逼法（教育专属）</span>
+        <div class="vote-bar"><span>👍 103</span><button onclick="voteScript(this)">有用</button></div>
+      </div>
+      <div class="script-scene"><span class="label">适用场景：</span>教育客户有明确的"时间窗口"——暑假施工、开学前交付。利用客观时间节点制造合理紧迫感。</div>
+      <div class="dialogue">
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>杨主任，我帮您倒推一下时间啊——您9月1号开学要投入使用，部署和调试至少需要3周，那就是8月10号前必须进场；施工要4周，那就是7月10号前要签合同；采购流程要走4周，那6月10号前就得确定方案和报价——今天是5月19号，我们只有不到3周的决策时间了。</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>我不是催您，我只是不想看到——方案聊得很好，但因为流程没赶上，最后只能仓促选一个不那么合适的方案对付过去。咱们能不能这周把方案定下来，下周启动采购流程？</div>
+      </div>
+      <div class="tips"><span class="tip-label">💡 要点：</span>① 时间倒推必须精确到具体日期，不能模糊 ② "我不是催您"消除压迫感 ③ "不想看到您因为流程问题而妥协"站在客户立场 ④ 教育行业的黄金窗口：5月定方案→6月走采购→7-8月施工→9月开学用。</div>
+    </div>
+
+    <div class="script-card" data-industry="政府" data-keywords="预算 年底收回 不用白不用">
+      <div class="script-header">
+        <span class="script-title">💰 预算驱动逼单法（政府年底收回预算）</span>
+        <div class="vote-bar"><span>👍 92</span><button onclick="voteScript(this)">有用</button></div>
+      </div>
+      <div class="script-scene"><span class="label">适用场景：</span>政府客户年底预算"不用即收回"，利用这一客观规则推动决策。</div>
+      <div class="dialogue">
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>孙处，我知道咱们今年的信息化预算到12月如果没用完，就会被财政收回——而且还会影响明年的预算额度。现在已经5月了，从现在开始走采购流程到签合同大概要2-3个月，再加上项目实施还要2个月——如果您想在年底前完成验收付款，现在差不多是启动的最佳时机了。明年再申请同样的预算，流程更复杂，额度可能还会被砍——今年能做就今年做了吧？</div>
+      </div>
+      <div class="tips"><span class="tip-label">💡 要点：</span>① 政府客户的"预算不用即收回"是真实的制度压力，不是销售编的 ② 提醒客户"今年不用会影响明年额度" ③ 帮客户找到使用预算的"正当理由"。</div>
+    </div>
+
+    <div class="script-card" data-industry="园区" data-keywords="竞品 移动 抢单">
+      <div class="script-header">
+        <span class="script-title">⚔️ 竞品压力逼单法</span>
+        <div class="vote-bar"><span>👍 78</span><button onclick="voteScript(this)">有用</button></div>
+      </div>
+      <div class="script-scene"><span class="label">适用场景：</span>客户同时在跟移动/联通谈，而你听到了风声——要在竞品之前锁定。</div>
+      <div class="dialogue">
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>黄总，我听说移动那边最近也在接触您——这很正常，好项目大家都想要。不过我想提醒一点：移动给你的报价可能比我们低，但在智慧园区这个领域，他们交付能力确实还在追赶阶段。我上周刚听说XX园区选了移动的方案，结果项目延期了3个月——原因就是他们本地没有足够的交付团队。</div>
+        <div class="line sales"><span class="role" style="color:var(--primary);">销售：</span>我的建议是：您这周给我一个明确的反馈——如果方案还需要调整，我3天内给您修改到位。如果基本OK，我们先把意向协议签了——意向协议没有法律约束力，但可以锁定我这个季度的优惠名额。您也知道，政企专属折扣过了这个月可能就被别的项目用掉了。</div>
+      </div>
+      <div class="tips"><span class="tip-label">💡 要点：</span>① 不贬低竞品，但指出其真实短板（要有依据）② "意向协议+优惠名额"是低门槛的锁客方式 ③ 限时限量制造稀缺感（不是骗人，政企折扣确实有额度）。</div>
+    </div>
+  </div>
+
+  <!-- ===== 新人7天路径 ===== -->
+  <div class="tab-content" id="tab-newbie" style="display:none;">
+    <p style="margin-bottom:16px;color:var(--text-secondary);font-size:13px;">以下学习路径基于王琳菡在电信政企从零到独立操盘210万订单的真实成长经验设计，每个任务都来自实战。</p>
+    <div class="learning-path">
+      <div class="day-card">
+        <div class="day-num">Day 1</div>
+        <div class="day-title">🏢 产品知识地基</div>
+        <ul class="day-tasks">
+          <li>✅ 背诵6大核心产品的一句话介绍（专线组网、企业上云、5G融合、ICT集成、安全等保、云桌面）</li>
+          <li>✅ 了解每个产品的目标客户画像（什么行业、什么规模、什么痛点）</li>
+          <li>✅ 记住3个标杆案例的关键数据（客户名+行业+金额+效果）</li>
+          <li>📝 作业：用自己的话复述每个产品"帮客户解决了什么问题"</li>
+        </ul>
+      </div>
+      <div class="day-card">
+        <div class="day-num">Day 2</div>
+        <div class="day-title">🗣️ 破冰与第一印象</div>
+        <ul class="day-tasks">
+          <li>✅ 熟记3种破冰场景话术（转介绍/痛点切入/政策红利）</li>
+          <li>✅ 练习"一句话说清我是谁、我能帮你什么"（10秒版）</li>
+          <li>✅ 跟老销售旁听3通电话，记录对方怎么开场</li>
+          <li>📝 作业：模拟给教育局/管委会/连锁超市老板各打一通开场电话</li>
+        </ul>
+      </div>
+      <div class="day-card">
+        <div class="day-num">Day 3</div>
+        <div class="day-title">🔍 SPIN需求挖掘</div>
+        <ul class="day-tasks">
+          <li>✅ 学习SPIN四步法（现状→问题→影响→需求）</li>
+          <li>✅ 针对教育/政务/制造3个行业各准备一套SPIN问题清单</li>
+          <li>✅ 练习"倾听+追问"（不说太多，让客户多说）</li>
+          <li>📝 作业：跟老销售拜访1个客户，回来写一份SPIN分析报告</li>
+        </ul>
+      </div>
+      <div class="day-card">
+        <div class="day-num">Day 4</div>
+        <div class="day-title">🛡️ 异议处理实战</div>
+        <ul class="day-tasks">
+          <li>✅ 熟记6大高频异议的标准应对（价格贵/有供应商/要招标/要讨论/不着急/送设备）</li>
+          <li>✅ 每个异议准备"数据武器"（TCO对比表/试点方案/倒推时间线等）</li>
+          <li>✅ 角色扮演：让老销售扮演刁钻客户，你来应对</li>
+          <li>📝 作业：整理5个真实遇到的客户异议+你的应对+复盘</li>
+        </ul>
+      </div>
+      <div class="day-card">
+        <div class="day-num">Day 5</div>
+        <div class="day-title">📝 方案撰写速成</div>
+        <ul class="day-tasks">
+          <li>✅ 学习使用"方案快速生成器"，30分钟内出一份定制方案</li>
+          <li>✅ 了解方案的核心结构（痛点→方案→价值→案例→报价）</li>
+          <li>✅ 分析3份优秀历史方案（赢了为什么赢）</li>
+          <li>📝 作业：用生成器为一 fictional 客户出一份完整方案</li>
+        </ul>
+      </div>
+      <div class="day-card">
+        <div class="day-num">Day 6</div>
+        <div class="day-title">🔗 客户跟进系统</div>
+        <ul class="day-tasks">
+          <li>✅ 学习使用"客户跟进智能管家"，建立自己的客户台账</li>
+          <li>✅ 理解客户分级标准（A/B/C级定义和差异化跟进策略）</li>
+          <li>✅ 模拟管理10个客户的跟进节奏（谁该今天跟、谁该明天跟）</li>
+          <li>📝 作业：建立自己的客户台账，录入至少5个客户信息</li>
+        </ul>
+      </div>
+      <div class="day-card">
+        <div class="day-num">Day 7</div>
+        <div class="day-title">🎯 综合实战日</div>
+        <ul class="day-tasks">
+          <li>✅ 全流程模拟：从获客→破冰→需求挖掘→方案演示→异议处理→逼单</li>
+          <li>✅ 老销售点评：找出你的薄弱环节</li>
+          <li>✅ 学习"数据看板"：怎么看漏斗、怎么用数据复盘</li>
+          <li>📝 作业：写一份个人成长计划（未来一个月要提升的3个能力）</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <h3>📚 新人常见错误清单（避坑指南）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>常见错误</th><th>为什么错</th><th>正确做法</th></tr></thead>
+          <tbody>
+            <tr><td>一上来就介绍产品</td><td>客户不关心你有什么，只关心你能不能解决他的问题</td><td>先问3个问题了解客户痛点，再针对性介绍</td></tr>
+            <tr><td>客户说"太贵了"就立刻降价</td><td>一降价就暴露了你对价格也不自信，而且利润没了</td><td>先沟通价值，再谈价格；用TCO算总账，不被单价带偏</td></tr>
+            <tr><td>只对接一个人，不摸决策链</td><td>B2B采购决策是集体行为，只搞定一个人≠搞定项目</td><td>用"决策链地图"梳理所有利益相关者</td></tr>
+            <tr><td>方案写得像产品说明书</td><td>客户看不懂也不想看技术参数，他们想看"对我有什么用"</td><td>方案先讲价值，后讲参数；用客户的业务语言写</td></tr>
+            <tr><td>跟进1次没回复就放弃</td><td>80%的成交需要5次以上跟进，第一次没回复太正常了</td><td>建立跟进计划，每次跟进提供新价值（不是"问候一下"）</td></tr>
+            <tr><td>对竞品不了解或乱评价</td><td>不了解竞品无法做差异化，乱评价显得不专业</td><td>客观了解竞品优劣势，只谈自己优势不谈对手坏话</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// 话术数据
+const allScripts = [
+  // 这里收集所有script-card用于搜索过滤
+];
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+  document.getElementById('tab-' + name).style.display = 'block';
+  const map = { icebreak: 0, discovery: 1, objection: 2, close: 3, newbie: 4 };
+  const buttons = document.querySelectorAll('.tab-nav button');
+  if (buttons[map[name]]) buttons[map[name]].classList.add('active');
+}
+
+function voteScript(btn) {
+  if (btn.classList.contains('voted')) {
+    btn.classList.remove('voted');
+    btn.textContent = '有用';
+    const countEl = btn.parentElement.querySelector('span');
+    const num = parseInt(countEl.textContent.replace('👍 ',''));
+    countEl.textContent = '👍 ' + (num - 1);
+  } else {
+    btn.classList.add('voted');
+    btn.textContent = '✓ 已投';
+    const countEl = btn.parentElement.querySelector('span');
+    const num = parseInt(countEl.textContent.replace('👍 ',''));
+    countEl.textContent = '👍 ' + (num + 1);
+  }
+}
+
+function filterScripts() {
+  const kw = document.getElementById('scriptSearch').value.toLowerCase();
+  const industry = document.getElementById('scriptIndustry').value;
+  const visibleTab = document.querySelector('.tab-content[style*="block"]') || document.getElementById('tab-icebreak');
+  const cards = visibleTab.querySelectorAll('.script-card, .objection-card');
+
+  cards.forEach(card => {
+    let show = true;
+    if (industry && card.dataset.industry && card.dataset.industry !== industry) show = false;
+    if (kw) {
+      const text = (card.textContent || '').toLowerCase();
+      const keywords = (card.dataset.keywords || '').toLowerCase();
+      if (!text.includes(kw) && !keywords.includes(kw)) show = false;
+    }
+    card.style.display = show ? '' : 'none';
+  });
+}
+
+// 搜索时同步检查所有tab
+document.getElementById('scriptSearch').addEventListener('input', function() {
+  const kw = this.value.toLowerCase();
+  if (!kw) {
+    // 恢复所有
+    document.querySelectorAll('.script-card, .objection-card, .day-card').forEach(c => c.style.display = '');
+    return;
+  }
+  document.querySelectorAll('.script-card, .objection-card').forEach(card => {
+    const text = (card.textContent || '').toLowerCase();
+    const keywords = (card.dataset.keywords || '').toLowerCase();
+    card.style.display = (text.includes(kw) || keywords.includes(kw)) ? '' : 'none';
+  });
+});
+</script>
+</body>
+</html>

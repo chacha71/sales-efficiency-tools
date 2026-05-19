@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>客户跟进智能管家 - ToB销售提效工具集</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  .tab-nav { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+  .tab-nav button {
+    padding: 10px 24px;
+    border: none;
+    background: none;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .tab-nav button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+  .filter-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  .filter-bar select, .filter-bar input { padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-family: inherit; }
+  .filter-bar input { flex: 1; min-width: 180px; }
+
+  .customer-row { cursor: pointer; transition: background 0.15s; }
+  .customer-row:hover { background: #f0f7ff !important; }
+
+  .urgent-row { background: #fff5f5 !important; }
+  .urgent-row td:first-child { border-left: 3px solid var(--danger); }
+
+  .timeline { position: relative; padding-left: 24px; }
+  .timeline::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; background: var(--border); }
+  .timeline-item { position: relative; margin-bottom: 18px; padding-left: 8px; }
+  .timeline-item::before { content: ''; position: absolute; left: -20px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); border: 2px solid white; box-shadow: 0 0 0 2px var(--primary); }
+  .timeline-item .tl-date { font-size: 11px; color: var(--text-secondary); }
+  .timeline-item .tl-content { font-size: 13px; margin-top: 2px; }
+  .timeline-item .tl-tag { font-size: 11px; padding: 1px 8px; border-radius: 10px; display: inline-block; margin-left: 6px; }
+
+  .reminder-card {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .reminder-card.urgent { background: #fef2f2; border-color: #fecaca; }
+  .reminder-card .rem-info { display: flex; align-items: center; gap: 8px; }
+
+  .detail-panel { display: none; }
+  .detail-panel.show { display: block; }
+
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.4); z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal {
+    background: white; border-radius: var(--radius); padding: 28px;
+    max-width: 560px; width: 90%; max-height: 85vh; overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal h3 { margin-bottom: 16px; }
+  .modal .btn-group { margin-top: 18px; justify-content: flex-end; }
+
+  .empty-state { text-align: center; padding: 48px 0; color: var(--text-secondary); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.html" class="logo"><span class="icon">⚡</span> ToB销售提效工具集</a>
+  <div class="nav-links">
+    <a href="index.html" class="active">📋 客户跟进</a>
+    <a href="../tool-proposal/index.html">📝 方案生成</a>
+    <a href="../tool-dashboard/index.html">📊 数据看板</a>
+    <a href="../tool-script-lib/index.html">💬 话术智库</a>
+  </div>
+</nav>
+
+<div class="container">
+  <a href="../index.html" class="back-link">← 返回首页</a>
+
+  <div class="page-header">
+    <h2>📋 客户跟进智能管家</h2>
+    <p class="header-desc">宁可不签，不可不跟。基于电信政企ToB销售实战：客户分级→智能提醒→结构化记录→逾期预警→时间线复盘，闭环管理每一段客户关系。</p>
+  </div>
+
+  <!-- 统计卡片 -->
+  <div class="stats-row" id="statsRow">
+    <div class="stat-card"><div class="stat-value" id="statTotal">12</div><div class="stat-label">跟进中客户</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:#ef4444" id="statUrgent">3</div><div class="stat-label">今日待跟进</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:#f59e0b" id="statOverdue">2</div><div class="stat-label">已逾期（>3天未跟）</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:#0d9488" id="statWeek">5</div><div class="stat-label">本周已跟进</div></div>
+  </div>
+
+  <!-- Tab 切换 -->
+  <div class="tab-nav">
+    <button class="active" onclick="switchTab('customers')">👥 客户列表</button>
+    <button onclick="switchTab('reminders')">⏰ 跟进提醒</button>
+    <button onclick="switchTab('timeline')">🕐 跟进时间线</button>
+    <button onclick="switchTab('add')">➕ 新增客户</button>
+  </div>
+
+  <!-- ===== 客户列表 Tab ===== -->
+  <div class="tab-content" id="tab-customers">
+    <div class="filter-bar">
+      <select id="filterIndustry" onchange="renderCustomers()">
+        <option value="">全部行业</option>
+        <option value="教育">教育</option>
+        <option value="政府">政府</option>
+        <option value="零售">零售</option>
+        <option value="餐饮">餐饮</option>
+        <option value="制造">制造</option>
+        <option value="园区">产业园区</option>
+      </select>
+      <select id="filterLevel" onchange="renderCustomers()">
+        <option value="">全部等级</option>
+        <option value="A">A级 · 高意向高预算</option>
+        <option value="B">B级 · 有意向需培育</option>
+        <option value="C">C级 · 初步接触</option>
+      </select>
+      <input type="text" id="filterSearch" placeholder="搜索客户名称 / 联系人..." oninput="renderCustomers()">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>客户名称</th><th>行业</th><th>产品需求</th><th>等级</th><th>联系人</th>
+            <th>最近跟进</th><th>下次跟进</th><th>状态</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="customerTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== 跟进提醒 Tab ===== -->
+  <div class="tab-content" id="tab-reminders" style="display:none">
+    <div id="reminderList"></div>
+    <div class="empty-state" id="reminderEmpty" style="display:none">
+      <div class="icon">✅</div>
+      <p>所有客户的跟进都在计划内，继续保持！</p>
+    </div>
+  </div>
+
+  <!-- ===== 时间线 Tab ===== -->
+  <div class="tab-content" id="tab-timeline" style="display:none">
+    <div class="filter-bar">
+      <select id="tlCustomer" onchange="renderTimeline()">
+        <option value="all">全部客户</option>
+      </select>
+    </div>
+    <div class="card" id="timelineContainer">
+      <div class="timeline" id="timelineContent"></div>
+    </div>
+  </div>
+
+  <!-- ===== 新增客户 Tab ===== -->
+  <div class="tab-content" id="tab-add" style="display:none">
+    <div class="card">
+      <h3>➕ 新增客户</h3>
+      <div class="form-row">
+        <div class="form-group"><label>客户名称 *</label><input type="text" id="addName" placeholder="如：襄阳市XX局"></div>
+        <div class="form-group"><label>所属行业 *</label><select id="addIndustry"><option value="">请选择</option><option>教育</option><option>政府</option><option>零售</option><option>餐饮</option><option>制造</option><option>园区</option><option>医疗</option><option>金融</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>联系人</label><input type="text" id="addContact" placeholder="姓名"></div>
+        <div class="form-group"><label>联系人电话</label><input type="text" id="addPhone" placeholder="手机号"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>意向产品</label><select id="addProduct"><option>专线组网</option><option>企业上云</option><option>5G+云网融合</option><option>ICT集成服务</option><option>网络安全等保</option><option>云桌面</option><option>物联网方案</option></select></div>
+        <div class="form-group"><label>客户等级</label><select id="addLevel"><option value="A">A级 · 高意向高预算</option><option value="B" selected>B级 · 有意向需培育</option><option value="C">C级 · 初步接触</option></select></div>
+      </div>
+      <div class="form-group"><label>备注</label><textarea id="addNote" rows="3" placeholder="客户背景、预算情况、决策链信息等..."></textarea></div>
+      <button class="btn btn-primary" onclick="addCustomer()">✅ 添加客户</button>
+    </div>
+  </div>
+</div>
+
+<!-- 客户详情弹窗 -->
+<div class="modal-overlay" id="detailModal" style="display:none" onclick="if(event.target===this)closeDetail()">
+  <div class="modal" id="detailContent"></div>
+</div>
+
+<!-- 新增跟进记录弹窗 -->
+<div class="modal-overlay" id="followupModal" style="display:none" onclick="if(event.target===this)closeFollowup()">
+  <div class="modal" id="followupContent"></div>
+</div>
+
+<script>
+// ===== 数据层 =====
+const now = new Date();
+const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addDays = (d, n) => { const r = new Date(d); r.setDate(r.getDate()+n); return r; };
+const today = fmt(now);
+
+// 初始客户数据——基于王琳菡电信政企实习真实场景
+let customers = [
+  { id:1, name:'襄阳市教育局', industry:'教育', product:'专线组网 + 云桌面', level:'A', contact:'李主任', phone:'139****6789', note:'一把手工程，预算已批，决策链短。分管副局长是决策者，信息中心李主任是技术把关人。', lastFollow:'2026-05-18', nextFollow:'2026-05-21', status:'方案演示', records:[
+    {date:'2026-05-18', type:'方案演示', content:'向信息中心演示专线组网方案，李主任对带宽保障提出疑虑。已记录技术参数需求，下午联动技术部测算带宽方案。', author:'王琳菡'},
+    {date:'2026-05-14', type:'需求沟通', content:'拜访教育局分管副局长，明确核心需求：①下属32所学校互联互通 ②教育局数据中心与各校专线打通 ③预算约80万/年。', author:'王琳菡'},
+    {date:'2026-05-08', type:'初次接触', content:'通过随州教育局老客户转介绍，与襄阳市教育局信息中心建立联系。发送公司简介及教育行业案例集。', author:'王琳菡'}
+  ]},
+  { id:2, name:'襄阳高新区管委会', industry:'政府', product:'企业上云 + ICT集成', level:'A', contact:'张科长', phone:'138****3210', note:'高新区推动中小企业上云，管委会有补贴政策。张科长是直接对接人，分管副主任审批。', lastFollow:'2026-05-17', nextFollow:'2026-05-20', status:'报价谈判', records:[
+    {date:'2026-05-17', type:'报价谈判', content:'提交正式报价，管委会对价格敏感，要求对标移动方案。已申请政企专属优惠，成本可再降8%。', author:'王琳菡'},
+    {date:'2026-05-10', type:'方案演示', content:'向管委会演示企业上云一体化方案，覆盖30家园区企业。张科长认可技术架构，要求补充安全等保模块。', author:'王琳菡'},
+    {date:'2026-04-25', type:'需求沟通', content:'首次拜访高新区管委会经发局，了解园区企业上云补贴政策及推进计划。锁定30家首批上云企业。', author:'王琳菡'}
+  ]},
+  { id:3, name:'襄阳XX职业技术学校', industry:'教育', product:'5G+校园网络升级', level:'A', contact:'王校长', phone:'137****4567', note:'民办高职，招生规模扩大，现有网络不堪重负。王校长是最终决策者，信息中心主任协助评估。', lastFollow:'2026-05-16', nextFollow:'2026-05-19', status:'需求沟通', records:[
+    {date:'2026-05-16', type:'需求沟通', content:'拜访王校长，了解痛点：①宿舍楼网络高峰期崩溃 ②智慧教室需要低延迟网络 ③预算有限希望分期。已收集现有设备清单。', author:'王琳菡'},
+    {date:'2026-05-09', type:'初次接触', content:'通过教育局引荐联系到职校信息中心。初步沟通校园网络痛点，发送5G+智慧校园案例。', author:'王琳菡'}
+  ]},
+  { id:4, name:'某连锁超市（襄阳3店）', industry:'零售', product:'企业上云 + 组网', level:'B', contact:'刘总', phone:'136****8888', note:'本地连锁品牌，3家门店，计划年内扩到5家。老板刘总一人决策，关注成本和服务响应。', lastFollow:'2026-05-12', nextFollow:'2026-05-19', status:'需求沟通', records:[
+    {date:'2026-05-12', type:'需求沟通', content:'到店拜访刘总，了解需求：①3店收银系统统一上云 ②门店间库存数据实时同步 ③要求网络99.9%可用。刘总比较在意每月费用。', author:'王琳菡'},
+    {date:'2026-05-02', type:'初次接触', content:'扫街拜访，刘总对云端收银有兴趣但不太懂技术。约了下周带技术同事来演示。', author:'王琳菡'}
+  ]},
+  { id:5, name:'襄阳XX餐饮管理公司', industry:'餐饮', product:'ICT集成', level:'B', contact:'赵经理', phone:'135****2345', note:'管理5家连锁餐厅，想做数字化升级（点餐+会员+供应链）。赵经理是运营负责人，老板关注ROI。', lastFollow:'2026-05-15', nextFollow:'2026-05-22', status:'方案演示', records:[
+    {date:'2026-05-15', type:'方案演示', content:'演示餐饮连锁ICT集成方案，含智能点餐、会员管理、供应链协同。赵经理反馈：功能认可，但希望先拿1家店试点。', author:'王琳菡'},
+    {date:'2026-05-05', type:'需求沟通', content:'与赵经理沟通数字化转型痛点：①多店会员数据不通 ②供应链采购靠Excel ③想做小程序点餐。整理需求清单。', author:'王琳菡'}
+  ]},
+  { id:6, name:'襄阳XX汽车零部件公司', industry:'制造', product:'5G+工业互联网', level:'A', contact:'陈总', phone:'137****7890', note:'中型制造企业，200人规模，想做产线数字化改造。陈总是总经理，技术总监负责评估方案。', lastFollow:'2026-05-18', nextFollow:'2026-05-21', status:'报价谈判', records:[
+    {date:'2026-05-18', type:'报价谈判', content:'提交5G+产线数据采集方案报价。技术总监反馈：方案可行，但二期AI质检模块预算需董事会批准。先推进一期。', author:'王琳菡'},
+    {date:'2026-05-11', type:'方案演示', content:'演示5G工业互联网方案：①产线数据实时采集 ②设备预测性维护 ③质检AI。陈总对预测性维护最有兴趣。', author:'王琳菡'},
+    {date:'2026-05-01', type:'需求沟通', content:'实地参观产线，了解痛点：①设备故障导致停线损失大 ②质检靠人工，漏检率高 ③希望先做数据采集再上AI。', author:'王琳菡'}
+  ]},
+  { id:7, name:'随州市大数据局', industry:'政府', product:'政务云 + 安全等保', level:'A', contact:'周处长', phone:'139****0123', note:'随州老客户关系延续。大数据局今年政务系统上云有硬指标，预算充裕，但采购流程漫长。', lastFollow:'2026-05-13', nextFollow:'2026-05-20', status:'合同签署', records:[
+    {date:'2026-05-13', type:'合同签署', content:'合同条款已确认，等大数据局走内部采购审批流程。预计20个工作日。同步协调技术部准备交付资源。', author:'王琳菡'},
+    {date:'2026-04-28', type:'报价谈判', content:'经三轮报价，最终确定政务云+等保方案总价56万。比移动低12%，同时提供驻场运维。周处长认可方案。', author:'王琳菡'},
+    {date:'2026-04-10', type:'需求沟通', content:'赴随州与大数据局沟通，了解2026年政务系统上云计划。涉及6个委办局系统迁移，等保要求三级。', author:'王琳菡'}
+  ]},
+  { id:8, name:'襄阳XX商贸公司', industry:'零售', product:'企业宽带 + WiFi覆盖', level:'C', contact:'孙经理', phone:'133****5678', note:'小型批发贸易公司，15人。对价格敏感，只需要基础网络。跟进价值有限，但不放弃。', lastFollow:'2026-05-08', nextFollow:'2026-05-23', status:'初步接触', records:[
+    {date:'2026-05-08', type:'初步接触', content:'电话拜访，孙经理表示现在用的移动宽带还行，暂时不想换。留了联系方式，计划发一些对比资料过去。', author:'王琳菡'},
+  ]},
+  { id:9, name:'随州XX产业园区管委会', industry:'园区', product:'智慧园区方案', level:'B', contact:'吴主任', phone:'137****8901', note:'省级开发区，30+入驻企业。管委会想做智慧园区标杆。吴主任是项目负责人，市长有明确指示。', lastFollow:'2026-05-19', nextFollow:'2026-05-22', status:'需求沟通', records:[
+    {date:'2026-05-19', type:'需求沟通', content:'吴主任提出新需求：除了安防监控，还要加入环境监测（废水废气）模块。已同步技术部评估可行性。', author:'王琳菡'},
+    {date:'2026-05-06', type:'初次接触', content:'随州电信老客户引荐，拜访园区管委会。沟通智慧园区初步需求：安防监控、停车管理、能耗管理三大模块。', author:'王琳菡'}
+  ]},
+  { id:10, name:'襄阳XX中学', industry:'教育', product:'校园网络升级', level:'B', contact:'杨主任', phone:'135****3456', note:'公立中学，2000学生。教育局统建项目，但学校有自主选择权。杨主任是信息中心主任，校长审批。', lastFollow:'2026-05-14', nextFollow:'2026-05-19', status:'方案演示', records:[
+    {date:'2026-05-14', type:'方案演示', content:'演示校园网络升级方案（对标移动方案），含电子班牌+直播课堂+校园安防。杨主任倾向于电信，需校长审批。', author:'王琳菡'},
+    {date:'2026-05-03', type:'需求沟通', content:'拜访杨主任，了解学校网络现状：①教学楼WiFi覆盖差 ②机房设备老旧 ③想做智慧教室但预算有限。', author:'王琳菡'}
+  ]},
+  { id:11, name:'某生鲜配送公司（襄阳）', industry:'餐饮', product:'物联网 + 冷链监控', level:'C', contact:'马老板', phone:'132****7890', note:'创业公司，8人，做生鲜B2B配送。马老板关注冷链温度监控，但预算很有限。可培育。', lastFollow:'2026-05-04', nextFollow:'2026-05-20', status:'初步接触', records:[
+    {date:'2026-05-04', type:'初步接触', content:'电话沟通，马老板对物联网冷链监控有兴趣，但表示目前规模小，可能要下半年再考虑。标记为长期培育。', author:'王琳菡'}
+  ]},
+  { id:12, name:'襄阳XX文旅集团', industry:'园区', product:'5G+AR导览', level:'B', contact:'黄总', phone:'136****6789', note:'本地文旅企业，运营3个景区。想做智慧景区升级。黄总是副总，总经理是最终决策者。', lastFollow:'2026-05-18', nextFollow:'2026-05-21', status:'方案演示', records:[
+    {date:'2026-05-18', type:'方案演示', content:'演示5G+AR智慧导览方案，含电子票务、人流热力图、AR互动。黄总体验后很兴奋，但需要总经理拍板。', author:'王琳菡'},
+    {date:'2026-05-07', type:'需求沟通', content:'拜访黄总，了解景区痛点：①旺季排队严重 ②导览靠人工讲解 ③想通过科技提升游客体验。', author:'王琳菡'}
+  ]}
+];
+
+let currentTab = 'customers';
+let detailCustomerId = null;
+let followupCustomerId = null;
+
+// ===== 初始化 =====
+function init() {
+  renderStats();
+  renderCustomers();
+  renderReminders();
+  renderTimelineSelect();
+  renderTimeline();
+}
+
+// ===== 统计 =====
+function renderStats() {
+  document.getElementById('statTotal').textContent = customers.length;
+  const urgent = customers.filter(c => c.nextFollow <= today);
+  document.getElementById('statUrgent').textContent = urgent.length;
+  const overdue = customers.filter(c => {
+    const nf = new Date(c.nextFollow);
+    return (now - nf) / 86400000 > 3;
+  });
+  document.getElementById('statOverdue').textContent = overdue.length;
+  const weekAgo = addDays(now, -7);
+  const followedThisWeek = customers.filter(c => new Date(c.lastFollow) >= weekAgo);
+  document.getElementById('statWeek').textContent = followedThisWeek.length;
+}
+
+// ===== 客户列表 =====
+function renderCustomers() {
+  const ind = document.getElementById('filterIndustry').value;
+  const lvl = document.getElementById('filterLevel').value;
+  const kw = document.getElementById('filterSearch').value.toLowerCase();
+
+  let filtered = customers.filter(c => {
+    if (ind && c.industry !== ind) return false;
+    if (lvl && c.level !== lvl) return false;
+    if (kw && !c.name.toLowerCase().includes(kw) && !c.contact.toLowerCase().includes(kw)) return false;
+    return true;
+  });
+
+  const statusMap = {
+    '初步接触': 'badge-neutral',
+    '需求沟通': 'badge-info',
+    '方案演示': 'badge-warning',
+    '报价谈判': 'badge-warning',
+    '合同签署': 'badge-success',
+    '交付跟进': 'badge-success',
+    '已完成': 'badge-success'
+  };
+
+  const tbody = document.getElementById('customerTableBody');
+  tbody.innerHTML = filtered.map(c => {
+    const isOverdue = new Date(c.nextFollow) < now && c.nextFollow < today;
+    const isToday = c.nextFollow === today;
+    let rowClass = 'customer-row';
+    if (isOverdue) rowClass += ' urgent-row';
+
+    let nextHtml = c.nextFollow;
+    if (isOverdue) nextHtml = `<span style="color:#ef4444;font-weight:600">⚠️ ${c.nextFollow} (逾期)</span>`;
+    else if (isToday) nextHtml = `<span style="color:#f59e0b;font-weight:600">🔔 今天</span>`;
+
+    return `<tr class="${rowClass}" onclick="openDetail(${c.id})">
+      <td><strong>${c.name}</strong></td>
+      <td><span class="badge badge-neutral">${c.industry}</span></td>
+      <td>${c.product}</td>
+      <td><span class="badge ${c.level==='A'?'badge-danger':c.level==='B'?'badge-warning':'badge-neutral'}">${c.level}级</span></td>
+      <td>${c.contact}</td>
+      <td>${c.lastFollow}</td>
+      <td>${nextHtml}</td>
+      <td><span class="badge ${statusMap[c.status]||'badge-neutral'}">${c.status}</span></td>
+      <td><button class="btn btn-sm btn-primary" onclick="event.stopPropagation();openFollowup(${c.id})">+ 跟进</button></td>
+    </tr>`;
+  }).join('');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:32px;color:#94a3b8">没有匹配的客户，试试调整筛选条件</td></tr>`;
+  }
+}
+
+// ===== 客户详情弹窗 =====
+function openDetail(id) {
+  detailCustomerId = id;
+  const c = customers.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('detailContent').innerHTML = `
+    <h3>📋 ${c.name}</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;margin-bottom:16px;">
+      <div><strong>行业：</strong>${c.industry}</div>
+      <div><strong>等级：</strong><span class="badge ${c.level==='A'?'badge-danger':c.level==='B'?'badge-warning':'badge-neutral'}">${c.level}级</span></div>
+      <div><strong>联系人：</strong>${c.contact} · ${c.phone}</div>
+      <div><strong>状态：</strong>${c.status}</div>
+      <div><strong>意向产品：</strong>${c.product}</div>
+      <div><strong>最近跟进：</strong>${c.lastFollow}</div>
+    </div>
+    <div style="background:#f8fafc;padding:12px;border-radius:8px;margin-bottom:16px;font-size:13px;">
+      <strong>📌 备注：</strong>${c.note}
+    </div>
+    <h4 style="font-size:14px;margin-bottom:8px;">📝 跟进记录</h4>
+    <div class="timeline">
+      ${c.records.map(r => `
+        <div class="timeline-item">
+          <div class="tl-date">${r.date} · <span class="tl-tag badge-info">${r.type}</span></div>
+          <div class="tl-content">${r.content}</div>
+          <div style="font-size:11px;color:#94a3b8">—— ${r.author}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="btn-group" style="margin-top:16px;justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="closeDetail();openFollowup(${c.id})">+ 新增跟进记录</button>
+      <button class="btn btn-outline" onclick="closeDetail()">关闭</button>
+    </div>`;
+  document.getElementById('detailModal').style.display = 'flex';
+}
+
+function closeDetail() {
+  document.getElementById('detailModal').style.display = 'none';
+  detailCustomerId = null;
+}
+
+// ===== 新增跟进 =====
+function openFollowup(id) {
+  followupCustomerId = id;
+  const c = customers.find(x => x.id === id);
+  document.getElementById('followupContent').innerHTML = `
+    <h3>➕ 新增跟进记录 — ${c.name}</h3>
+    <div class="form-row">
+      <div class="form-group"><label>跟进日期</label><input type="date" id="fuDate" value="${today}"></div>
+      <div class="form-group"><label>跟进类型</label><select id="fuType">
+        <option>初次接触</option><option>需求沟通</option><option>方案演示</option><option>报价谈判</option><option>合同签署</option><option>交付跟进</option><option>客户回访</option><option>问题处理</option>
+      </select></div>
+    </div>
+    <div class="form-group"><label>跟进内容</label><textarea id="fuContent" rows="4" placeholder="记录本次沟通的关键信息、客户反馈、下一步计划..."></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label>下次跟进日期</label><input type="date" id="fuNextDate" value="${fmt(addDays(now, 3))}"></div>
+      <div class="form-group"><label>更新状态</label><select id="fuStatus">
+        <option>初步接触</option><option>需求沟通</option><option>方案演示</option><option>报价谈判</option><option>合同签署</option><option>交付跟进</option><option>已完成</option>
+      </select></div>
+    </div>
+    <div class="btn-group" style="margin-top:14px;justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="saveFollowup()">💾 保存</button>
+      <button class="btn btn-outline" onclick="closeFollowup()">取消</button>
+    </div>`;
+  document.getElementById('followupModal').style.display = 'flex';
+  // 默认选中当前状态
+  document.getElementById('fuStatus').value = c.status;
+}
+
+function saveFollowup() {
+  const c = customers.find(x => x.id === followupCustomerId);
+  if (!c) return;
+  const date = document.getElementById('fuDate').value;
+  const type = document.getElementById('fuType').value;
+  const content = document.getElementById('fuContent').value;
+  const nextDate = document.getElementById('fuNextDate').value;
+  const status = document.getElementById('fuStatus').value;
+
+  if (!content.trim()) { alert('请填写跟进内容'); return; }
+
+  c.records.unshift({ date, type, content, author: '王琳菡' });
+  c.lastFollow = date;
+  c.nextFollow = nextDate;
+  c.status = status;
+
+  closeFollowup();
+  renderAll();
+}
+
+function closeFollowup() {
+  document.getElementById('followupModal').style.display = 'none';
+  followupCustomerId = null;
+}
+
+// ===== 跟进提醒 =====
+function renderReminders() {
+  const container = document.getElementById('reminderList');
+  // 排序：逾期 > 今天 > 未来
+  const sorted = [...customers].sort((a, b) => new Date(a.nextFollow) - new Date(b.nextFollow));
+  const upcoming = sorted.filter(c => {
+    const diff = (new Date(c.nextFollow) - now) / 86400000;
+    return diff <= 3; // 3天内需要跟进
+  });
+
+  if (upcoming.length === 0) {
+    document.getElementById('reminderEmpty').style.display = 'block';
+    container.innerHTML = '';
+    return;
+  }
+  document.getElementById('reminderEmpty').style.display = 'none';
+
+  container.innerHTML = upcoming.map(c => {
+    const diff = (new Date(c.nextFollow) - now) / 86400000;
+    const isOverdue = diff < 0;
+    const isToday = Math.abs(diff) < 1 && diff >= 0;
+    let cls = '';
+    let prefix = '';
+    if (isOverdue) { cls = 'urgent'; prefix = '🔴 已逾期'; }
+    else if (isToday) { prefix = '🔔 今天'; }
+    else { prefix = '⏰ 即将'; }
+
+    return `<div class="reminder-card ${cls}">
+      <div class="rem-info">
+        <strong>${prefix}</strong>
+        <span><strong>${c.name}</strong> · ${c.contact} · <span class="badge ${c.level==='A'?'badge-danger':'badge-warning'}">${c.level}级</span></span>
+        <span style="color:#64748b">下次跟进：${c.nextFollow} | 当前状态：${c.status}</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button class="btn btn-sm btn-primary" onclick="openFollowup(${c.id})">去跟进</button>
+        <button class="btn btn-sm btn-outline" onclick="openDetail(${c.id})">详情</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===== 时间线 =====
+function renderTimelineSelect() {
+  const sel = document.getElementById('tlCustomer');
+  sel.innerHTML = '<option value="all">全部客户</option>' +
+    customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+}
+
+function renderTimeline() {
+  const cid = document.getElementById('tlCustomer').value;
+  let records = [];
+  if (cid === 'all') {
+    customers.forEach(c => {
+      c.records.forEach(r => records.push({...r, customerName: c.name, customerId: c.id}));
+    });
+  } else {
+    const c = customers.find(x => x.id === parseInt(cid));
+    if (c) c.records.forEach(r => records.push({...r, customerName: c.name, customerId: c.id}));
+  }
+  records.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  const typeColor = {
+    '初次接触': 'badge-neutral',
+    '需求沟通': 'badge-info',
+    '方案演示': 'badge-warning',
+    '报价谈判': 'badge-warning',
+    '合同签署': 'badge-success',
+    '交付跟进': 'badge-success',
+    '已完成': 'badge-success',
+    '客户回访': 'badge-info',
+    '问题处理': 'badge-danger',
+  };
+
+  document.getElementById('timelineContent').innerHTML = records.length === 0
+    ? '<div class="empty-state"><p>暂无跟进记录</p></div>'
+    : records.map(r => `
+      <div class="timeline-item">
+        <div class="tl-date">${r.date} · <span class="tl-tag ${typeColor[r.type]||'badge-neutral'}">${r.type}</span> · <strong>${r.customerName}</strong></div>
+        <div class="tl-content">${r.content}</div>
+        <div style="font-size:11px;color:#94a3b8">—— ${r.author}</div>
+      </div>
+    `).join('');
+}
+
+// ===== 新增客户 =====
+function addCustomer() {
+  const name = document.getElementById('addName').value.trim();
+  const industry = document.getElementById('addIndustry').value;
+  if (!name || !industry) { alert('请至少填写客户名称和行业'); return; }
+
+  const newId = Math.max(...customers.map(c => c.id)) + 1;
+  customers.push({
+    id: newId,
+    name,
+    industry,
+    product: document.getElementById('addProduct').value,
+    level: document.getElementById('addLevel').value,
+    contact: document.getElementById('addContact').value || '待补充',
+    phone: document.getElementById('addPhone').value || '待补充',
+    note: document.getElementById('addNote').value || '——',
+    lastFollow: today,
+    nextFollow: fmt(addDays(now, 3)),
+    status: '初步接触',
+    records: [{ date: today, type: '初步接触', content: '新增客户，待首次跟进。' + (document.getElementById('addNote').value ? '备注：' + document.getElementById('addNote').value : ''), author: '王琳菡' }]
+  });
+
+  // 清空表单
+  ['addName','addContact','addPhone','addNote'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('addIndustry').value = '';
+  document.getElementById('addProduct').value = '专线组网';
+  document.getElementById('addLevel').value = 'B';
+
+  renderAll();
+  switchTab('customers');
+}
+
+// ===== Tab 切换 =====
+function switchTab(name) {
+  currentTab = name;
+  document.querySelectorAll('.tab-nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+  document.getElementById('tab-' + name).style.display = 'block';
+  // 找到对应的按钮并激活
+  const buttons = document.querySelectorAll('.tab-nav button');
+  const map = { customers: 0, reminders: 1, timeline: 2, add: 3 };
+  if (buttons[map[name]]) buttons[map[name]].classList.add('active');
+  if (name === 'timeline') { renderTimelineSelect(); renderTimeline(); }
+  if (name === 'reminders') renderReminders();
+}
+
+function renderAll() {
+  renderStats();
+  renderCustomers();
+  renderReminders();
+  renderTimelineSelect();
+  renderTimeline();
+}
+
+// ===== 启动 =====
+init();
+</script>
+</body>
+</html>

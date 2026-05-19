@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ToB方案快速生成器 - ToB销售提效工具集</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  .step-indicator { display: flex; gap: 0; margin-bottom: 24px; }
+  .step-indicator .step {
+    flex: 1; text-align: center; padding: 12px; background: #f1f5f9;
+    font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    border-bottom: 3px solid transparent; transition: all 0.2s;
+  }
+  .step-indicator .step.active { background: #eff6ff; color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+  .step-indicator .step.done { background: #f0fdf4; color: #166534; border-bottom-color: #22c55e; }
+
+  .product-card {
+    border: 2px solid var(--border); border-radius: var(--radius); padding: 16px;
+    cursor: pointer; transition: all 0.2s; margin-bottom: 10px;
+  }
+  .product-card:hover, .product-card.selected { border-color: var(--primary); background: #f8faff; }
+  .product-card.selected { background: #eff6ff; }
+
+  .template-card {
+    border: 2px solid var(--border); border-radius: var(--radius); padding: 18px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .template-card:hover, .template-card.selected { border-color: var(--primary); background: #eff6ff; }
+
+  .proposal-preview {
+    background: white; padding: 40px; border: 1px solid var(--border);
+    border-radius: var(--radius); font-size: 14px; line-height: 2;
+    max-width: 800px; margin: 0 auto; box-shadow: var(--shadow-md);
+  }
+  .proposal-preview h1 { font-size: 20px; text-align: center; margin-bottom: 8px; }
+  .proposal-preview h2 { font-size: 16px; border-bottom: 1px solid #ddd; padding-bottom: 6px; margin: 24px 0 12px; }
+  .proposal-preview h3 { font-size: 14px; margin: 16px 0 8px; }
+  .proposal-preview .meta { text-align: center; color: #666; font-size: 12px; margin-bottom: 20px; }
+
+  .compare-table th:first-child { width: 120px; }
+  .compare-table td { vertical-align: top; font-size: 13px; }
+
+  .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px; }
+  .param-item { display: flex; justify-content: space-between; padding: 6px 12px; background: #f8fafc; border-radius: 4px; }
+  .param-item .param-label { color: var(--text-secondary); }
+  .param-item .param-value { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.html" class="logo"><span class="icon">⚡</span> ToB销售提效工具集</a>
+  <div class="nav-links">
+    <a href="../tool-follow-up/index.html">📋 客户跟进</a>
+    <a href="index.html" class="active">📝 方案生成</a>
+    <a href="../tool-dashboard/index.html">📊 数据看板</a>
+    <a href="../tool-script-lib/index.html">💬 话术智库</a>
+  </div>
+</nav>
+
+<div class="container">
+  <a href="../index.html" class="back-link">← 返回首页</a>
+
+  <div class="page-header">
+    <h2>📝 ToB方案快速生成器</h2>
+    <p class="header-desc">选行业模板→填客户信息→选产品→生成竞品对比→一键导出。把方案撰写从2小时压缩到20分钟。</p>
+  </div>
+
+  <!-- 步骤指示器 -->
+  <div class="step-indicator">
+    <div class="step active" id="step1">① 选行业模板</div>
+    <div class="step" id="step2">② 填客户信息</div>
+    <div class="step" id="step3">③ 配产品方案</div>
+    <div class="step" id="step4">④ 竞品对比</div>
+    <div class="step" id="step5">⑤ 预览导出</div>
+  </div>
+
+  <!-- ===== Step 1: 选模板 ===== -->
+  <div id="section-step1">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;">
+      <div class="template-card selected" data-template="edu" onclick="selectTemplate('edu', this)">
+        <strong>🏫 教育行业方案</strong>
+        <p style="font-size:12px;color:#64748b;margin-top:6px;">适用：教育局、中小学、高职院校<br>
+        核心模块：专线组网 · 云桌面 · 智慧校园 · 电子班牌 · 直播课堂<br>
+        典型决策链：信息中心主任→分管副局长/校长</p>
+      </div>
+      <div class="template-card" data-template="gov" onclick="selectTemplate('gov', this)">
+        <strong>🏛️ 政务行业方案</strong>
+        <p style="font-size:12px;color:#64748b;margin-top:6px;">适用：委办局、大数据局、管委会<br>
+        核心模块：政务云 · 安全等保 · 视频会议 · ICT集成<br>
+        典型决策链：信息科→分管领导→采购中心</p>
+      </div>
+      <div class="template-card" data-template="retail" onclick="selectTemplate('retail', this)">
+        <strong>🏪 零售连锁方案</strong>
+        <p style="font-size:12px;color:#64748b;margin-top:6px;">适用：连锁超市、便利店、品牌专卖<br>
+        核心模块：企业上云 · 组网互联 · WiFi覆盖 · 收银系统<br>
+        典型决策链：IT负责人→运营总监→老板</p>
+      </div>
+      <div class="template-card" data-template="park" onclick="selectTemplate('park', this)">
+        <strong>🏭 产业园区方案</strong>
+        <p style="font-size:12px;color:#64748b;margin-top:6px;">适用：经开区、高新区、工业园区<br>
+        核心模块：智慧园区 · 5G覆盖 · 安防监控 · IoT环境监测<br>
+        典型决策链：管委会主任→分管市长</p>
+      </div>
+    </div>
+    <div class="btn-group" style="margin-top:20px;justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="goStep(2)">下一步 →</button>
+    </div>
+  </div>
+
+  <!-- ===== Step 2: 客户信息 ===== -->
+  <div id="section-step2" style="display:none;">
+    <div class="card">
+      <h3>📋 客户基本信息</h3>
+      <div class="form-row">
+        <div class="form-group"><label>客户单位名称 *</label><input type="text" id="pClientName" placeholder="如：襄阳市教育局"></div>
+        <div class="form-group"><label>对接人 / 职务</label><input type="text" id="pContact" placeholder="如：李主任 / 信息中心主任"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>客户当前痛点 *</label><textarea id="pPain" rows="3" placeholder="如：下属32所学校网络互联不通，数据无法集中管理，现有设备老旧..."></textarea></div>
+        <div class="form-group"><label>客户核心诉求</label><textarea id="pNeed" rows="3" placeholder="如：建立教育局到各校的专线网络，实现统一管理和数据互通，预算80万/年..."></textarea></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>预算范围</label><input type="text" id="pBudget" placeholder="如：80万/年"></div>
+        <div class="form-group"><label>期望交付时间</label><input type="text" id="pTimeline" placeholder="如：2026年9月开学前"></div>
+      </div>
+      <div class="form-group"><label>决策链信息</label><input type="text" id="pDecision" placeholder="如：分管副局长最终决策 → 信息中心李主任技术把关 → 采购办走流程"></div>
+    </div>
+    <div class="btn-group" style="justify-content:space-between;">
+      <button class="btn btn-outline" onclick="goStep(1)">← 上一步</button>
+      <button class="btn btn-primary" onclick="goStep(3)">下一步 →</button>
+    </div>
+  </div>
+
+  <!-- ===== Step 3: 配产品 ===== -->
+  <div id="section-step3" style="display:none;">
+    <p style="margin-bottom:14px;font-size:13px;color:var(--text-secondary);">点击选择适合客户的产品组合（可多选），右侧显示已选产品的参数汇总：</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div>
+        <div class="product-card" data-prod="line" onclick="toggleProduct('line', this)">
+          <strong>🔗 专线组网</strong>
+          <p style="font-size:12px;color:#64748b;">MSTP/PTN专线 · 2M~10G带宽 · SLA 99.99% · 端到端 QoS保障 · 支持星型/网状拓扑</p>
+        </div>
+        <div class="product-card" data-prod="cloud" onclick="toggleProduct('cloud', this)">
+          <strong>☁️ 企业上云</strong>
+          <p style="font-size:12px;color:#64748b;">天翼云资源池 · 弹性计算 · 云存储 · 云数据库 · 容灾备份 · 按需付费</p>
+        </div>
+        <div class="product-card" data-prod="5g" onclick="toggleProduct('5g', this)">
+          <strong>📡 5G+云网融合</strong>
+          <p style="font-size:12px;color:#64748b;">5G专网（UPF下沉）· 边缘计算MEC · uRLLC超低延迟 · 网络切片 · 大带宽采集</p>
+        </div>
+        <div class="product-card" data-prod="ict" onclick="toggleProduct('ict', this)">
+          <strong>🔧 ICT集成服务</strong>
+          <p style="font-size:12px;color:#64748b;">需求调研 · 方案设计 · 设备采购 · 系统集成 · 驻场运维 · 定制开发</p>
+        </div>
+        <div class="product-card" data-prod="security" onclick="toggleProduct('security', this)">
+          <strong>🛡️ 网络安全等保</strong>
+          <p style="font-size:12px;color:#64748b;">等保二级/三级测评 · 防火墙 · WAF · 堡垒机 · 日志审计 · 渗透测试</p>
+        </div>
+        <div class="product-card" data-prod="desktop" onclick="toggleProduct('desktop', this)">
+          <strong>🖥️ 云桌面</strong>
+          <p style="font-size:12px;color:#64748b;">VDI/VOI双模式 · 统一管理 · 数据不落地 · 远程办公 · 按需扩容</p>
+        </div>
+        <div class="product-card" data-prod="iot" onclick="toggleProduct('iot', this)">
+          <strong>📶 物联网方案</strong>
+          <p style="font-size:12px;color:#64748b;">NB-IoT/LoRa/Cat.1 · 设备管理平台 · 数据采集与分析 · 冷链/环境/能耗监测</p>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <h3>📦 已选产品方案</h3>
+        <div id="selectedProducts" style="font-size:13px;color:#64748b;">尚未选择产品</div>
+        <div id="productParams" style="margin-top:10px;"></div>
+      </div>
+    </div>
+    <div class="btn-group" style="margin-top:16px;justify-content:space-between;">
+      <button class="btn btn-outline" onclick="goStep(2)">← 上一步</button>
+      <button class="btn btn-primary" onclick="goStep(4)">下一步 →</button>
+    </div>
+  </div>
+
+  <!-- ===== Step 4: 竞品对比 ===== -->
+  <div id="section-step4" style="display:none;">
+    <div class="card">
+      <h3>⚔️ 运营商竞品对比表</h3>
+      <p style="font-size:12px;color:#64748b;margin-bottom:14px;">以下对比数据基于行业通识，可根据实际项目调整。绿色标注为中国电信优势项。</p>
+      <div class="table-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr><th>对比维度</th><th style="background:#eff6ff;color:#1a73e8;">中国电信</th><th>中国移动</th><th>中国联通</th></tr>
+          </thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+      </div>
+      <div class="form-group" style="margin-top:14px;"><label>补充自定义对比项（每行一项，格式：维度 | 电信优势 | 移动劣势 | 联通劣势）</label>
+      <textarea id="customCompare" rows="3" placeholder="如：本地服务响应 | 襄阳本地驻场团队30分钟到场 | 需从武汉调度2小时 | 本地团队仅1人"></textarea></div>
+    </div>
+    <div class="btn-group" style="justify-content:space-between;">
+      <button class="btn btn-outline" onclick="goStep(3)">← 上一步</button>
+      <button class="btn btn-primary" onclick="goStep(5)">生成方案预览 →</button>
+    </div>
+  </div>
+
+  <!-- ===== Step 5: 预览导出 ===== -->
+  <div id="section-step5" style="display:none;">
+    <div class="btn-group" style="margin-bottom:16px;">
+      <button class="btn btn-outline" onclick="goStep(4)">← 返回修改</button>
+      <button class="btn btn-primary" onclick="exportProposal()">📄 导出Word</button>
+      <button class="btn btn-outline" onclick="window.print()">🖨️ 打印方案</button>
+    </div>
+    <div class="proposal-preview" id="proposalPreview"></div>
+  </div>
+</div>
+
+<script>
+let currentStep = 1;
+let selectedTemplate = 'edu';
+let selectedProducts = new Set();
+
+const templateNames = { edu: '教育行业', gov: '政务行业', retail: '零售连锁', park: '产业园区' };
+
+// 行业痛点与方案模板
+const templateContent = {
+  edu: {
+    painDesc: '学校数量多、分布散，校际网络不通，教育资源无法共享；信息化设备老旧，运维压力大；智慧教室、在线课堂等新场景对网络带宽和延迟提出更高要求。',
+    solution: '以电信专线组网为核心，搭建"教育局—学校"两级网络架构。教育局部署云数据中心，各校通过专线接入，实现统一管理、资源共享、远程教研。配套云桌面替换老旧PC，降低运维成本。',
+    value: '① 32所学校一张网，资源共享效率提升60%\n② 云桌面替换传统PC，3年TCO降低35%\n③ 智慧教室+直播课堂，优质教育资源覆盖所有校区\n④ 统一运维管理，IT人员需求从3人降至1人',
+    cases: '湖北省XX市教育局"校校通"专线组网项目（覆盖45校，年费96万）\n重庆市XX区智慧校园云平台项目（含云桌面1200点）'
+  },
+  gov: {
+    painDesc: '政务系统分散在各委办局，数据孤岛严重；网络安全等保要求趋严，现有设施难以达标；视频会议系统老旧，跨部门协同效率低。',
+    solution: '以天翼政务云为底座，统一承载各委办局业务系统，通过电信专线互联互通。配套安全等保三级方案，确保政务数据安全合规。部署高清视频会议系统，提升跨部门协同效率。',
+    value: '① 打破数据孤岛，跨部门数据共享效率提升50%\n② 等保三级一次性通过，减少合规风险\n③ 政务云弹性扩容，避免重复建设，节省30%IT预算\n④ 视频会议系统覆盖全部委办局，差旅成本降低40%',
+    cases: '随州市大数据局政务云项目（6委办局系统迁移，56万）\nXX市高新区智慧政务一体化平台'
+  },
+  retail: {
+    painDesc: '多门店网络各自为政，库存数据不互通，收银系统不稳定；缺乏统一的会员管理和营销工具；IT运维能力弱，遇到故障难以快速恢复。',
+    solution: '以电信企业上云+SD-WAN组网方案，将所有门店的收银、库存、会员系统统一部署在云端，门店通过专线+4G/5G备份双链路接入，确保业务不中断。',
+    value: '① 多门店库存实时同步，缺货率降低40%\n② 云端统一管理，新门店开业IT部署从2周缩至2天\n③ 双链路备份，网络可用性达99.99%\n④ 无需自建机房，年IT成本节省约10万元',
+    cases: 'XX连锁超市（5门店）企业上云项目\nXX生鲜配送冷链监控IoT方案'
+  },
+  park: {
+    painDesc: '园区基础设施数字化程度低，安防靠人工巡逻，能耗管理粗放；入驻企业对网络、云计算有刚性需求，但园区缺乏统一服务能力。',
+    solution: '以5G+智慧园区方案为核心，覆盖园区安防监控（AI视频分析）、停车管理（车牌识别+引导）、能耗管理（智能电表+分析）、环境监测（废水废气）。建设园区云平台，为入驻企业提供一站式ICT服务。',
+    value: '① AI安防替代人工巡逻，安全事件响应从30分钟降至30秒\n② 智慧停车提升车位周转率35%\n③ 能耗精细化管控，年用电成本降低15%\n④ 园区云平台为30+企业提供上云服务，创造持续运营收入',
+    cases: '随州XX产业园区智慧园区（一期安防+停车，30+企业覆盖）\nXX高新区环境监测IoT方案'
+  }
+};
+
+const compareData = {
+  '专线组网': [
+    ['骨干网络', '🏆 全国最大固网，光纤覆盖率98%', '移动固网起步晚，部分地区依赖租赁', '固网资源有限，北方稍强南方弱'],
+    ['SLA保障', '🏆 99.99%，端到端QoS', '99.9%，尽力而为', '99.9%，无端到端QoS'],
+    ['本地服务', '🏆 襄阳/随州本地驻场团队，30分钟响应', '需从武汉调度，2小时响应', '本地团队规模小，4小时响应'],
+    ['价格竞争力', '中等，品质优先', '🏆 低价策略，部分场景便宜15-20%', '中等偏低'],
+  ],
+  '企业上云': [
+    ['云资源池', '🏆 天翼云全国50+节点，湖北3节点', '移动云节点较少，湖北1节点', '联通云（沃云）节点少，生态弱'],
+    ['政务云资质', '🏆 首批通过中央网信办政务云安全审查', '2021年通过，时间晚', '2022年通过，时间晚'],
+    ['混合云能力', '🏆 支持私有云+公有云统一管理', '混合云方案尚不成熟', '混合云方案不成熟'],
+    ['数据迁移', '🏆 免费迁移工具+驻场支持', '需付费购买迁移服务', '迁移能力较弱'],
+  ],
+  '5G+云网融合': [
+    ['5G基站覆盖', '🏆 湖北基站超5万个，襄阳全覆盖', '湖北基站数第一但分布偏农村', '基站最少，市区覆盖为主'],
+    ['UPF下沉', '🏆 支持园区级UPF下沉，数据不出园', '支持但案例少', '暂不支持UPF下沉'],
+    ['网络切片', '🏆 商用成熟，可定制3类切片', '处于试点阶段', '处于试点阶段'],
+    ['工业应用', '🏆 襄阳汽车零部件、随州专用车等多个案例', '案例较少', '案例最少'],
+  ],
+  '安全等保': [
+    ['等保资质', '🏆 电信安全公司持等保测评资质', '无自有测评资质，需外采', '无自有测评资质'],
+    ['安全产品线', '🏆 防火墙+WAF+堡垒机+日志审计全自研', '部分自研+OEM', '主要靠OEM'],
+    ['应急响应', '🏆 7×24安全运营中心，30分钟响应', '7×24但响应较慢', '非7×24'],
+    ['合规咨询', '🏆 免费等保定级咨询+整改方案', '收费咨询', '收费咨询'],
+  ]
+};
+
+function selectTemplate(tpl, el) {
+  selectedTemplate = tpl;
+  document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function toggleProduct(prod, el) {
+  if (selectedProducts.has(prod)) {
+    selectedProducts.delete(prod);
+    el.classList.remove('selected');
+  } else {
+    selectedProducts.add(prod);
+    el.classList.add('selected');
+  }
+  renderSelectedProducts();
+}
+
+const productNames = {
+  line: '专线组网', cloud: '企业上云', '5g': '5G+云网融合',
+  ict: 'ICT集成服务', security: '网络安全等保', desktop: '云桌面', iot: '物联网方案'
+};
+
+const productParams = {
+  line: [{label:'带宽',val:'2M~10Gbps'},{label:'SLA',val:'99.99%'},{label:'协议',val:'MSTP/PTN/IPRAN'},{label:'拓扑',val:'星型/网状'},{label:'QoS',val:'端到端8级保障'},{label:'交付周期',val:'15-30工作日'}],
+  cloud: [{label:'计算',val:'弹性ECS 1~128核'},{label:'存储',val:'对象/块/文件存储'},{label:'数据库',val:'MySQL/PostgreSQL/Redis'},{label:'备份',val:'自动快照+异地容灾'},{label:'安全',val:'免费DDoS防护'},{label:'计费',val:'按需/包年包月'}],
+  '5g': [{label:'频段',val:'2.6GHz+4.9GHz'},{label:'延迟',val:'<10ms(uRLLC)'},{label:'UPF',val:'支持园区级下沉'},{label:'切片',val:'3类定制切片'},{label:'MEC',val:'边缘算力本地部署'},{label:'带宽',val:'上行>200Mbps'}],
+  ict: [{label:'服务范围',val:'咨询+设计+集成+运维'},{label:'驻场',val:'可选5×8/7×24'},{label:'定制开发',val:'支持'},{label:'设备采购',val:'多品牌代理'},{label:'交付方式',val:'交钥匙工程'},{label:'SLA',val:'按合同约定'}],
+  security: [{label:'等保等级',val:'二级/三级'},{label:'防火墙',val:'自研/深信服'},{label:'WAF',val:'Web应用防火墙'},{label:'堡垒机',val:'运维审计'},{label:'日志审计',val:'180天留存'},{label:'渗透测试',val:'1次/年免费'}],
+  desktop: [{label:'模式',val:'VDI+VOI双模式'},{label:'规格',val:'2核4G~16核32G'},{label:'存储',val:'SSD 50~500G'},{label:'外设',val:'USB/打印机兼容'},{label:'管理',val:'统一Web控制台'},{label:'安全',val:'数据不落地'}],
+  iot: [{label:'协议',val:'NB-IoT/LoRa/Cat.1'},{label:'平台',val:'电信物联云平台'},{label:'SIM',val:'物联网专用卡'},{label:'数据',val:'实时采集+大屏展示'},{label:'告警',val:'阈值+联动规则'},{label:'应用',val:'冷链/环境/能耗'}],
+};
+
+function renderSelectedProducts() {
+  const div = document.getElementById('selectedProducts');
+  const paramsDiv = document.getElementById('productParams');
+  if (selectedProducts.size === 0) {
+    div.innerHTML = '尚未选择产品';
+    paramsDiv.innerHTML = '';
+    return;
+  }
+  div.innerHTML = [...selectedProducts].map(p => `<span class="badge badge-info" style="margin:2px;">${productNames[p]}</span>`).join('');
+
+  paramsDiv.innerHTML = [...selectedProducts].map(p => {
+    const params = productParams[p] || [];
+    return `<div style="margin-bottom:10px;"><strong style="font-size:13px;">${productNames[p]}</strong>
+      <div class="param-grid">${params.map(pp => `<div class="param-item"><span class="param-label">${pp.label}</span><span class="param-value">${pp.val}</span></div>`).join('')}</div></div>`;
+  }).join('');
+}
+
+function goStep(n) {
+  document.getElementById('section-step'+currentStep).style.display = 'none';
+  document.getElementById('step'+currentStep).classList.remove('active');
+  if (n > currentStep) document.getElementById('step'+currentStep).classList.add('done');
+
+  currentStep = n;
+  document.getElementById('section-step'+n).style.display = 'block';
+  document.getElementById('step'+n).classList.add('active');
+
+  if (n === 4) renderCompare();
+  if (n === 5) renderProposal();
+}
+
+function renderCompare() {
+  let html = '';
+  for (const [prod, rows] of Object.entries(compareData)) {
+    const isSelected = selectedProducts.has(prod.toLowerCase().includes('专线')?'line':prod.toLowerCase().includes('企业')?'cloud':prod.toLowerCase().includes('5g')?'5g':prod.toLowerCase().includes('安全')?'security':'');
+    html += `<tr style="background:#f8fafc;"><td colspan="4"><strong>📌 ${prod}</strong></td></tr>`;
+    rows.forEach(([dim, dx, yd, lt]) => {
+      html += `<tr>
+        <td><strong>${dim}</strong></td>
+        <td style="background:#f0fdf4;">${dx}</td>
+        <td>${yd}</td>
+        <td>${lt}</td>
+      </tr>`;
+    });
+  }
+
+  const custom = document.getElementById('customCompare').value.trim();
+  if (custom) {
+    html += `<tr style="background:#f8fafc;"><td colspan="4"><strong>📌 自定义对比</strong></td></tr>`;
+    custom.split('\n').forEach(line => {
+      const parts = line.split('|').map(s => s.trim());
+      if (parts.length >= 4) {
+        html += `<tr><td><strong>${parts[0]}</strong></td><td style="background:#f0fdf4;">${parts[1]}</td><td>${parts[2]}</td><td>${parts[3]}</td></tr>`;
+      }
+    });
+  }
+  document.getElementById('compareBody').innerHTML = html;
+}
+
+function renderProposal() {
+  const tpl = templateContent[selectedTemplate];
+  const name = document.getElementById('pClientName').value || '（客户名称）';
+  const contact = document.getElementById('pContact').value || '（对接人）';
+  const pain = document.getElementById('pPain').value || tpl.painDesc;
+  const need = document.getElementById('pNeed').value || '详见方案正文';
+  const budget = document.getElementById('pBudget').value || '（待确认）';
+  const timeline = document.getElementById('pTimeline').value || '（待确认）';
+  const decision = document.getElementById('pDecision').value || '（待补充）';
+
+  const prods = selectedProducts.size > 0
+    ? [...selectedProducts].map(p => productNames[p]).join('、')
+    : '（需选择产品）';
+
+  // 重新获取对比表HTML
+  renderCompare();
+  const compareHtml = document.getElementById('compareBody').innerHTML;
+
+  document.getElementById('proposalPreview').innerHTML = `
+    <h1>${name}<br>${templateNames[selectedTemplate]}定制化解决方案</h1>
+    <div class="meta">
+      编制：王琳菡 | 中国电信襄阳分公司 政企客户部 | ${new Date().toLocaleDateString('zh-CN')}<br>
+      对接人：${contact} | 预算：${budget} | 期望交付：${timeline}
+    </div>
+
+    <h2>一、项目背景与客户痛点</h2>
+    <p>${pain}</p>
+
+    <h2>二、客户核心诉求</h2>
+    <p>${need}</p>
+
+    <h2>三、产品方案设计</h2>
+    <p><strong>推荐产品组合：</strong>${prods}</p>
+    <div id="proposalParams"></div>
+
+    <h2>四、方案整体架构</h2>
+    <p>${tpl.solution}</p>
+
+    <h2>五、预期价值与ROI</h2>
+    <p style="white-space:pre-line">${tpl.value}</p>
+
+    <h2>六、竞品对比分析</h2>
+    <div class="table-wrap"><table class="compare-table">
+      <thead><tr><th>对比维度</th><th style="background:#eff6ff;color:#1a73e8;">中国电信</th><th>中国移动</th><th>中国联通</th></tr></thead>
+      <tbody>${compareHtml}</tbody>
+    </table></div>
+
+    <h2>七、决策链分析</h2>
+    <p>${decision}</p>
+
+    <h2>八、参考案例</h2>
+    <p style="white-space:pre-line">${tpl.cases}</p>
+
+    <h2>九、服务承诺</h2>
+    <p>① 专属客户经理一对一服务<br>② 技术团队本地驻场，30分钟响应<br>③ 7×24小时运维监控<br>④ 免费方案咨询与POC测试<br>⑤ 交付后持续优化与回访</p>
+
+    <div style="text-align:center;margin-top:30px;color:#666;font-size:12px;">
+      中国电信股份有限公司襄阳分公司 · 政企客户部<br>
+      王琳菡 · 18908676128 · 6821108@qq.com
+    </div>`;
+
+  // 填充参数
+  setTimeout(() => {
+    const pp = document.getElementById('proposalParams');
+    if (pp) {
+      pp.innerHTML = [...selectedProducts].map(p => {
+        const params = productParams[p] || [];
+        return `<h3 style="font-size:13px;margin-top:12px;">${productNames[p]} 技术参数</h3>
+          <div class="param-grid">${params.map(pp => `<div class="param-item"><span class="param-label">${pp.label}</span><span class="param-value">${pp.val}</span></div>`).join('')}</div>`;
+      }).join('');
+    }
+  }, 50);
+}
+
+function exportProposal() {
+  const content = document.getElementById('proposalPreview').innerHTML;
+  const html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>方案书</title>
+    <link rel="stylesheet" href="../css/style.css"><style>body{background:white;padding:20px;}.proposal-preview{box-shadow:none;border:none;}</style>
+    </head><body><div class="proposal-preview">${content}</div></body></html>`;
+  const blob = new Blob([html], { type: 'application/msword' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `方案书_${document.getElementById('pClientName').value||'客户'}_${new Date().toISOString().slice(0,10)}.doc`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// 初始化
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('section-step1').style.display = 'block';
+});
+</script>
+</body>
+</html>
